@@ -74,7 +74,24 @@ if ! $SKIP_PACKAGE; then
   step "1/5 Build .unitypackage ($VERSION)"
   [[ -x "$UNITY_PATH" ]] || fail "Unity not found: $UNITY_PATH (set UNITY_PATH)"
   rm -rf "$PKG_DIR"
+  # build_unity_package.sh opens the repo root as a Unity project and is written for CI's
+  # throwaway checkout: it re-imports EDM4U, rewrites ProjectVersion.txt and deletes Packages/.
+  # Put those paths back afterwards, but only if they had no local changes beforehand.
+  ROOT_PATHS=(Assets/ExternalDependencyManager Packages ProjectSettings/ProjectVersion.txt)
+  ROOT_EXTRA=(Assets/PlayServicesResolver Assets/PlayServicesResolver.meta ProjectSettings/Packages)
+  ROOT_WAS_CLEAN=false
+  if [[ -z "$(git status --porcelain -- "${ROOT_PATHS[@]}" "${ROOT_EXTRA[@]}")" ]]; then ROOT_WAS_CLEAN=true; fi
+  set +e
   UNITY_PATH="$UNITY_PATH" deploy/build_unity_package.sh --version "$VERSION" --output-dir "$PKG_DIR"
+  PKG_EXIT=$?
+  set -e
+  if $ROOT_WAS_CLEAN; then
+    git checkout -- "${ROOT_PATHS[@]}"
+    rm -rf "${ROOT_EXTRA[@]}"
+  else
+    echo "WARNING: repo-root Unity project had local changes before packaging; not restoring ${ROOT_PATHS[*]}"
+  fi
+  [[ $PKG_EXIT -eq 0 ]] || fail "deploy/build_unity_package.sh failed (exit $PKG_EXIT)"
   [[ -f "$PKG" ]] || fail "package not produced: $PKG"
   echo "--- Java bridge sources in package:"
   PKG_LIST="$(mktemp -d)"
