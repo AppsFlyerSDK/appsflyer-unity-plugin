@@ -40,25 +40,22 @@ require_version() {
 # pointing it at the plugin-bridge wrapper AAR, which isn't a valid standalone drag-and-drop
 # replacement (it needs af-android-sdk, af-android-sdk-base, and kotlin-stdlib on the classpath).
 ANDROID_PLUGIN_BRIDGE_VERSION="$(read_android_package_version "af-android-plugin-bridge")"
-UNITY_WRAPPER_VERSION="$(read_android_package_version "unity-wrapper")"
 IOS_SDK_VERSION="$(read_ios_pod_version "AppsFlyerFramework")"
 
 require_version "Android plugin bridge version" "$ANDROID_PLUGIN_BRIDGE_VERSION"
-require_version "Unity wrapper version" "$UNITY_WRAPPER_VERSION"
 require_version "iOS SDK version" "$IOS_SDK_VERSION"
 
 IOS_MAJOR_VERSION="${IOS_SDK_VERSION%%.*}"
 IOS_MINOR_VERSION="${IOS_SDK_VERSION%.*}"
 
 export ANDROID_PLUGIN_BRIDGE_VERSION
-export UNITY_WRAPPER_VERSION
 export IOS_SDK_VERSION
 export IOS_MAJOR_VERSION
 export IOS_MINOR_VERSION
 
 perl -0pi -e '
-  my $version = $ENV{"UNITY_WRAPPER_VERSION"};
-  s#^      2\. \[AppsFlyer Unity Wrapper\]\([^\n]+\).*$#      2. [AppsFlyer Unity Wrapper](https://repo1.maven.org/maven2/com/appsflyer/unity-wrapper/$version/unity-wrapper-$version.aar) - Billing Library 8#mg;
+  my $version = $ENV{"ANDROID_PLUGIN_BRIDGE_VERSION"};
+  s#^      2\. \[AppsFlyer Android Plugin Bridge\]\([^\n]+\).*$#      2. [AppsFlyer Android Plugin Bridge](https://repo1.maven.org/maven2/com/appsflyer/af-android-plugin-bridge/$version/af-android-plugin-bridge-$version.aar) (the Unity bridge itself ships as source in the package)#mg;
 ' "$INSTALLATION_MD"
 
 perl -0pi -e '
@@ -71,5 +68,4 @@ perl -0pi -e '
 
 echo "Updated installation links:"
 echo "  Android plugin bridge: $ANDROID_PLUGIN_BRIDGE_VERSION"
-echo "  Unity wrapper: $UNITY_WRAPPER_VERSION"
 echo "  iOS SDK: $IOS_SDK_VERSION"
