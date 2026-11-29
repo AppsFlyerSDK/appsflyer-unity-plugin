@@ -20,7 +20,7 @@ Your job: guarantee a truly clean rebuild (no stale Unity Library, no stale Grad
 
 2. **Delete Unity build caches**: `rm -rf test-app/Library test-app/Temp test-app/Build test-app/Logs`. Not all four may exist (e.g. `Temp` is often absent between runs) — that's normal, don't treat a missing dir as an error.
 
-3. **Wipe the global Gradle cache**: `rm -rf ~/.gradle/caches`. This forces every AppsFlyer dependency (`af-android-plugin-bridge`, `af-android-sdk`, `af-android-sdk-base`, `unity-wrapper`) to be freshly re-resolved from the remote repo on the next build.
+3. **Wipe the global Gradle cache**: `rm -rf ~/.gradle/caches`. This forces every AppsFlyer dependency (`af-android-plugin-bridge`, `af-android-sdk`, `af-android-sdk-base`, `purchase-connector`) to be freshly re-resolved from the remote repo on the next build.
 
 4. **Rebuild via Unity batchmode**:
    ```

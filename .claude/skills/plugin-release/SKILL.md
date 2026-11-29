@@ -25,7 +25,8 @@ Check whether the plugin is safe and ready for release.
 
 - `Assets/AppsFlyer/AppsFlyer.cs` — version constant
 - `CHANGELOG.md`
-- `android-unity-wrapper/build.gradle` — Android dependency versions, both billing variants
+- `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml` — Android dependency versions (no `com.appsflyer:unity-wrapper`)
+- RC-BRIDGE-SOURCE job — bridge Java source compiles and unit tests pass
 - iOS podspec — iOS dependency versions
 - Public C# API changes
 - Assembly definition integrity

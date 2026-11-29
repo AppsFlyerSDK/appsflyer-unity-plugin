@@ -23,7 +23,7 @@ The repository contains two kinds of code:
 
 1. **Unity plugin code**
    - C# API layer (`Assets/AppsFlyer/`)
-   - Android Java native bridge (`android-unity-wrapper/`)
+   - Android Java native bridge (`Assets/AppsFlyer/Plugins/Android/`)
    - iOS Objective-C/Swift native bridge (`Assets/AppsFlyer/Plugins/iOS/`)
    - Unity Editor extensions (`Assets/AppsFlyer/Editor/`)
 
@@ -61,12 +61,11 @@ C# API → P/Invoke / DllImport → Native Android/iOS SDK
 - Namespace: `AppsFlyerSDK` — do not change
 - Assembly definition boundaries (`.asmdef`) — do not break
 
-### Android Layer (`android-unity-wrapper/`)
-- `AppsFlyerAndroidWrapper.java` — native bridge
+### Android Layer (`Assets/AppsFlyer/Plugins/Android/`)
+- Java bridge source compiled by Unity: `AppsFlyerRPCBridge.java`, `PurchaseConnector/AppsFlyerAndroidWrapper.java`, `PurchaseConnector/PurchaseRevenueBridge.java`
+- Java only (no Kotlin, no androidx annotations): Unity compiles it into `unityLibrary`
 - `AppsFlyerAndroid.cs` calls `AndroidJavaClass` / `AndroidJavaObject`
-- Gradle API 16-34, Java/Kotlin 17
-- Two billing library variants (v7 and v8) — keep both in sync
-- ProGuard rules in `android-unity-wrapper/`
+- `android-unity-wrapper/` is a CI-only harness that compiles and unit-tests this source; nothing is published
 
 ### iOS Layer (`Assets/AppsFlyer/Plugins/iOS/`)
 - `AppsFlyeriOSWrapper.mm` — Objective-C++ bridge
@@ -100,8 +99,8 @@ When updating versions, check all locations:
 Unity plugin:
 - Version constant in `AppsFlyer.cs`
 
-Android wrapper:
-- `android-unity-wrapper/build.gradle` (af-android-sdk, billing library)
+Android:
+- `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml` and `android-unity-wrapper/gradle.properties` (via `scripts/bump-version.sh`)
 
 iOS wrapper:
 - iOS podspec or dependency spec

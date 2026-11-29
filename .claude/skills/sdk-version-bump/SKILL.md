@@ -16,11 +16,11 @@ Perform a safe, consistent version bump across C#, Android, and iOS plugin layer
 1. Identify which SDK is being bumped: Android SDK | iOS SDK | both
 2. Locate current versions:
    - Version constant in `Assets/AppsFlyer/AppsFlyer.cs`
-   - `android-unity-wrapper/build.gradle` (af-android-sdk, billing library v7/v8)
+   - `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml` and `android-unity-wrapper/gradle.properties`
    - iOS podspec or dependency declarations
    - `CHANGELOG.md`
 3. Update the native SDK version in all required places.
-4. Check both billing library variants (v7 and v8) — both must be updated consistently.
+4. Run `scripts/bump-version.sh`; it updates the XML, the harness properties, the test-app mainTemplate and Billing pin together.
 5. Decide whether the Unity plugin version must also be bumped.
 6. Check whether changelog must be updated.
 7. Note that `deploy/` `.unitypackage` files must be regenerated on release.
@@ -29,12 +29,10 @@ Perform a safe, consistent version bump across C#, Android, and iOS plugin layer
 ## What to Check
 
 ### Android
-- `android-unity-wrapper/build.gradle` — `af-android-sdk` and `purchase-connector` dependencies (both use gradle.properties variables)
-- `android-unity-wrapper/gradle.properties` — `VERSION_NAME`, `VERSION_CODE`, `ANDROID_SDK_VERSION`, `ANDROID_PC_VERSION`
-- `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml` — `purchase-connector` androidPackage version
-- Billing library v7 and v8 build variants — both must be updated
-- ProGuard rules if new classes are added
-- `AppsFlyerAndroidWrapper.java` — version constants if any
+- `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml` — `af-android-plugin-bridge` and `purchase-connector` versions
+- `android-unity-wrapper/gradle.properties` — `ANDROID_PLUGIN_BRIDGE_VERSION`, `ANDROID_SDK_VERSION`, `ANDROID_PC_VERSION` (CI harness; keep equal to the XML)
+- `test-app/Assets/Editor/TestAppDependencies.xml` — Billing pin for the test app
+- There is no `unity-wrapper` version: the bridge ships as source in `Assets/AppsFlyer/Plugins/Android`
 
 ### iOS
 - iOS podspec or pod dependency declarations

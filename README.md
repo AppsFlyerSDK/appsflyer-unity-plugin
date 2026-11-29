@@ -21,6 +21,14 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 - iOS AppsFlyer SDK v7.0.4
 - iOS Purchase Connector 7.0.4
 ---
+## 📌 Android bridge ships as source (7.1.0+)
+
+From **v7.1.0** the Android Unity bridge (`com.appsflyer.unity.*`) ships as Java source in `Assets/AppsFlyer/Plugins/Android` and Unity compiles it with your app. The `com.appsflyer:unity-wrapper` Maven artifact is no longer used or published.
+
+- **No action needed** if you install with EDM4U and never edited the AppsFlyer dependencies.
+- **If you added `com.appsflyer:unity-wrapper` yourself** (in `mainTemplate.gradle`, a custom `*Dependencies.xml`, or a `unity-wrapper*.aar` in `Assets/Plugins/Android`), remove it and run **Assets > External Dependency Manager > Android Resolver > Force Resolve**. Otherwise the build stops with an `[AppsFlyer]` error that lists what to remove.
+- The public C# API does not change.
+
 ## 📌 RPC-schema-aligned plugin core + new async API surface
 
 The plugin's C#/native bridge was migrated to a JSON-RPC transport

@@ -1,5 +1,14 @@
 # Versions
 
+## v7.1.0
+* **Change (DELIVERY-137011):** The Android Unity bridge ships as Java source in
+  `Assets/AppsFlyer/Plugins/Android` (`AppsFlyerRPCBridge`, `AppsFlyerAndroidWrapper`, `PurchaseRevenueBridge`)
+  and Unity compiles it. The `com.appsflyer:unity-wrapper` Maven artifact is removed from
+  `AppsFlyerDependencies.xml` and is no longer published. Class names and the C# API are unchanged.
+* New `AppsFlyerStaleWrapperCheck` fails the Android build with a clear message if
+  `com.appsflyer:unity-wrapper` is still declared in the generated Gradle project or a `unity-wrapper*.aar` is present.
+* Release pipeline: the Maven publish/validate jobs are replaced by RC-BRIDGE-SOURCE (compile + unit tests).
+
 ## v7.0.42
 * **Fix (DELIVERY-137580):** Android Purchase Connector is enabled again. `com.appsflyer:purchase-connector:2.3.0`
   had been commented out in `AppsFlyerDependencies.xml` because of a manifest-package collision with
