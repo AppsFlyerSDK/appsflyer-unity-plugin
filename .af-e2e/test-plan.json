@@ -440,7 +440,7 @@
       "id": "phase_8",
       "name": "Purchase Connector integration (Android)",
       "scenario_ref": "E2E-008",
-      "description": "Android-only. Fresh install. The test app calls AppsFlyerPurchaseConnector init/build/startObservingTransactions before start(). Verifies com.appsflyer:purchase-connector is in the APK and actually starts: the native SDK logs Start Observing Transactions and the Play Billing connection callback, and the C# guard did not fall back to no-ops. Regression guard for DELIVERY-137580, where the dependency was commented out of AppsFlyerDependencies.xml and Purchase Connector silently did nothing. No purchase is made; the CI emulator has no Google account, so onBillingSetupFinished reports billing unavailable, which is expected.",
+      "description": "Android-only. Fresh install. The test app calls AppsFlyerPurchaseConnector init/build/startObservingTransactions before start(). Verifies com.appsflyer:purchase-connector is in the APK and actually starts: the native SDK logs Start Observing Transactions and the Play Billing connection callback, and the C# guard did not fall back to no-ops. Regression guard for DELIVERY-137580, where the dependency was commented out of AppsFlyerDependencies.xml and Purchase Connector silently did nothing. Also registers a C# revenue data source, which exercises PurchaseRevenueBridge.setUnityBridge and its AndroidJavaProxy interface (DELIVERY-137011: the bridge ships as Java source). No purchase is made; the CI emulator has no Google account, so onBillingSetupFinished reports billing unavailable, which is expected.",
       "platforms": ["android"],
       "requires_fresh_install": true,
       "wait_after_launch_sec": 240,
@@ -450,6 +450,20 @@
           "description": "Test app ran the Purchase Connector setup calls",
           "type": "log_contains",
           "pattern": "[AF_QA][PurchaseConnector] init+build+startObservingTransactions done",
+          "fail_action": "fail"
+        },
+        {
+          "id": "pc_data_source_registered",
+          "description": "C# registered its revenue data source through PurchaseRevenueBridge.setUnityBridge and the PurchaseRevenueBridge$UnityPurchaseRevenueBridge proxy (Java source in Plugins/Android since DELIVERY-137011)",
+          "type": "log_contains",
+          "pattern": "[AF_QA][PurchaseConnector] data source registered",
+          "fail_action": "fail"
+        },
+        {
+          "id": "pc_data_source_no_failure",
+          "description": "Registering the revenue data source did not throw (e.g. ClassNotFoundException for the bridge or its proxy interface)",
+          "type": "absent",
+          "patterns": ["data source registration failed"],
           "fail_action": "fail"
         },
         {

@@ -8,7 +8,7 @@ using UnityEngine.Networking;
 using AppsFlyerSDK;
 using System.Text;
 
-public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerPurchaseValidation
+public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerPurchaseValidation, IAppsFlyerPurchaseRevenueDataSource
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoInit()
@@ -321,6 +321,20 @@ public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerP
             AppsFlyerAutoLogPurchaseRevenueOptions.AppsFlyerAutoLogPurchaseRevenueOptionsAutoRenewableSubscriptions,
             AppsFlyerAutoLogPurchaseRevenueOptions.AppsFlyerAutoLogPurchaseRevenueOptionsInAppPurchases);
         AppsFlyerPurchaseConnector.setPurchaseRevenueValidationListeners(true);
+#if UNITY_ANDROID
+        // Exercises PurchaseRevenueBridge.setUnityBridge and the AndroidJavaProxy interface
+        // com.appsflyer.unity.PurchaseRevenueBridge$UnityPurchaseRevenueBridge. Both ship as Java
+        // source in Plugins/Android since DELIVERY-137011; a wrong binary name throws here.
+        try
+        {
+            AppsFlyerPurchaseRevenueBridge.RegisterDataSource(this);
+            AFQALogger.Log("[AF_QA][PurchaseConnector] data source registered");
+        }
+        catch (Exception e)
+        {
+            AFQALogger.Log("[AF_QA][PurchaseConnector] data source registration failed: " + e);
+        }
+#endif
         AppsFlyerPurchaseConnector.build();
         AppsFlyerPurchaseConnector.startObservingTransactions();
         AFQALogger.Log("[AF_QA][PurchaseConnector] init+build+startObservingTransactions done");
@@ -335,6 +349,12 @@ public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerP
     public void didReceivePurchaseRevenueError(string error)
     {
         AFQALogger.Log("[AF_QA][PurchaseConnector] validation error: " + error);
+    }
+
+    public Dictionary<string, object> PurchaseRevenueAdditionalParametersForProducts(HashSet<object> products, HashSet<object> transactions)
+    {
+        AFQALogger.Log("[AF_QA][PurchaseConnector] additional parameters requested");
+        return new Dictionary<string, object> { { "af_qa_source", "e2e" } };
     }
 
     // ── Post-start APIs ───────────────────────────────────────────────────────
