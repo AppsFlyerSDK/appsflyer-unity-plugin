@@ -1,12 +1,8 @@
 package com.appsflyer.unity;
 
 import android.annotation.SuppressLint;
-import android.os.Build;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 
 import com.appsflyer.api.PurchaseClient;
 import com.appsflyer.api.Store;
@@ -25,7 +21,7 @@ import java.util.Map;
 
 /**
  * Bridge for {@link com.appsflyer.share.PurchaseConnector} (AppsFlyerPurchaseConnector.cs).
- * The RPC bridge (AppsFlyerRPCBridge.kt / AppsFlyerRpcHandler) now covers the rest of the
+ * The RPC bridge (AppsFlyerRPCBridge.java / AppsFlyerRpcHandler) now covers the rest of the
  * legacy AppsFlyerAndroidWrapper surface; only the Purchase Connector methods below still
  * have a caller (AppsFlyerPurchaseConnector.cs, via AndroidJavaClass reflection).
  */
@@ -81,9 +77,8 @@ public class AppsFlyerAndroidWrapper {
     public static void setPurchaseRevenueValidationListeners(boolean enableCallbacks) {
         if (builder != null && enableCallbacks) {
             builder.setSubscriptionValidationResultListener(new PurchaseClient.SubscriptionPurchaseValidationResultListener() {
-                @RequiresApi(api = Build.VERSION_CODES.N)
                 @Override
-                public void onResponse(@Nullable Map<String, ? extends SubscriptionValidationResult> result) {
+                public void onResponse(Map<String, ? extends SubscriptionValidationResult> result) {
                     if (unityObjectName != null) {
                         if (result == null) {
                             return;
@@ -290,7 +285,7 @@ public class AppsFlyerAndroidWrapper {
                 }
 
                 @Override
-                public void onFailure(@NonNull String result, @Nullable Throwable error) {
+                public void onFailure(String result, Throwable error) {
                     if (unityObjectName != null) {
                         UnityPlayer.UnitySendMessage(unityObjectName, ERROR_CALLBACK, result);
                     }
@@ -299,9 +294,8 @@ public class AppsFlyerAndroidWrapper {
 
             builder.setInAppValidationResultListener(new PurchaseClient.InAppPurchaseValidationResultListener() {
                 @SuppressLint("LongLogTag")
-                @RequiresApi(api = Build.VERSION_CODES.N)
                 @Override
-                public void onResponse(@Nullable Map<String, ? extends InAppPurchaseValidationResult> result) {
+                public void onResponse(Map<String, ? extends InAppPurchaseValidationResult> result) {
                     if (unityObjectName != null) {
                         if (result == null) {
                             return;
@@ -346,7 +340,7 @@ public class AppsFlyerAndroidWrapper {
                 }
 
                 @Override
-                public void onFailure(@NonNull String result, @Nullable Throwable error) {
+                public void onFailure(String result, Throwable error) {
                     if (unityObjectName != null) {
                         UnityPlayer.UnitySendMessage(unityObjectName, ERROR_CALLBACK, result);
                     }
