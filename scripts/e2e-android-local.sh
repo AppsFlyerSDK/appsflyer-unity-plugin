@@ -77,8 +77,12 @@ if ! $SKIP_PACKAGE; then
   UNITY_PATH="$UNITY_PATH" deploy/build_unity_package.sh --version "$VERSION" --output-dir "$PKG_DIR"
   [[ -f "$PKG" ]] || fail "package not produced: $PKG"
   echo "--- Java bridge sources in package:"
-  tar -xzOf "$PKG" '*/pathname' 2>/dev/null | grep 'Plugins/Android/.*\.java$' \
-    || fail "no Plugins/Android/*.java in package"
+  PKG_LIST="$(mktemp -d)"
+  tar -xzf "$PKG" -C "$PKG_LIST" '*/pathname'
+  # Unity writes each pathname without a trailing newline; awk 1 prints one per line.
+  awk 1 "$PKG_LIST"/*/pathname | grep 'Plugins/Android/.*\.java$' \
+    || { rm -rf "$PKG_LIST"; fail "no Plugins/Android/*.java in package"; }
+  rm -rf "$PKG_LIST"
 fi
 
 # ── 2 + 3. Import into a copy of test-app, build APK ──────────────────────────
