@@ -10,14 +10,15 @@ INSTALLATION_MD="$REPO_ROOT/docs/Installation.md"
 
 read_android_package_version() {
   local artifact="$1"
-  grep -Eo "spec=\"com\.appsflyer:${artifact}:[^\"]+\"" "$DEPS_XML" |
+  # || true: a missing entry returns "" so require_version can report it (pipefail would exit silently).
+  { grep -Eo "spec=\"com\.appsflyer:${artifact}:[^\"]+\"" "$DEPS_XML" || true; } |
     sed -E "s/.*:${artifact}:([^\"]+)\"/\1/" |
     head -1
 }
 
 read_ios_pod_version() {
   local pod="$1"
-  grep -Eo "name=\"${pod}\" version=\"[^\"]+\"" "$DEPS_XML" |
+  { grep -Eo "name=\"${pod}\" version=\"[^\"]+\"" "$DEPS_XML" || true; } |
     sed -E 's/.* version="([^"]+)"/\1/' |
     head -1
 }
@@ -32,33 +33,42 @@ require_version() {
   fi
 }
 
-# af-android-plugin-bridge is what AppsFlyerDependencies.xml actually declares; af-android-sdk
-# is only pulled in transitively (see af-android-plugin-bridge's own POM) and is no longer
-# pinned anywhere in this repo, so its version can't be derived here. The manual "AppsFlyer
-# Android SDK" download link in docs/Installation.md (under "Installation without
-# unity-jar-resolver") stays hand-maintained rather than auto-rewritten to avoid silently
-# pointing it at the plugin-bridge wrapper AAR, which isn't a valid standalone drag-and-drop
-# replacement (it needs af-android-sdk, af-android-sdk-base, and kotlin-stdlib on the classpath).
+# Both are declared in AppsFlyerDependencies.xml (af-android-sdk is pinned there since the
+# unity-wrapper, whose BOM used to raise it, was removed), so both manual-install links in
+# docs/Installation.md ("Installation without unity-jar-resolver") are derived from it.
 ANDROID_PLUGIN_BRIDGE_VERSION="$(read_android_package_version "af-android-plugin-bridge")"
-UNITY_WRAPPER_VERSION="$(read_android_package_version "unity-wrapper")"
+ANDROID_SDK_VERSION="$(read_android_package_version "af-android-sdk")"
+ANDROID_PC_VERSION="$(read_android_package_version "purchase-connector")"
 IOS_SDK_VERSION="$(read_ios_pod_version "AppsFlyerFramework")"
 
 require_version "Android plugin bridge version" "$ANDROID_PLUGIN_BRIDGE_VERSION"
-require_version "Unity wrapper version" "$UNITY_WRAPPER_VERSION"
+require_version "Android SDK version" "$ANDROID_SDK_VERSION"
+require_version "Android Purchase Connector version" "$ANDROID_PC_VERSION"
 require_version "iOS SDK version" "$IOS_SDK_VERSION"
 
 IOS_MAJOR_VERSION="${IOS_SDK_VERSION%%.*}"
 IOS_MINOR_VERSION="${IOS_SDK_VERSION%.*}"
 
 export ANDROID_PLUGIN_BRIDGE_VERSION
-export UNITY_WRAPPER_VERSION
+export ANDROID_SDK_VERSION
+export ANDROID_PC_VERSION
 export IOS_SDK_VERSION
 export IOS_MAJOR_VERSION
 export IOS_MINOR_VERSION
 
 perl -0pi -e '
-  my $version = $ENV{"UNITY_WRAPPER_VERSION"};
-  s#^      2\. \[AppsFlyer Unity Wrapper\]\([^\n]+\).*$#      2. [AppsFlyer Unity Wrapper](https://repo1.maven.org/maven2/com/appsflyer/unity-wrapper/$version/unity-wrapper-$version.aar) - Billing Library 8#mg;
+  my $version = $ENV{"ANDROID_SDK_VERSION"};
+  s#https://repo1\.maven\.org/maven2/com/appsflyer/af-android-sdk/[0-9.]+/af-android-sdk-[0-9.]+\.aar#https://repo1.maven.org/maven2/com/appsflyer/af-android-sdk/$version/af-android-sdk-$version.aar#g;
+' "$INSTALLATION_MD"
+
+perl -0pi -e '
+  my $version = $ENV{"ANDROID_PLUGIN_BRIDGE_VERSION"};
+  s#^      2\. \[AppsFlyer Android Plugin Bridge\]\([^\n]+\).*$#      2. [AppsFlyer Android Plugin Bridge](https://repo1.maven.org/maven2/com/appsflyer/af-android-plugin-bridge/$version/af-android-plugin-bridge-$version.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)#mg;
+' "$INSTALLATION_MD"
+
+perl -0pi -e '
+  my $version = $ENV{"ANDROID_PC_VERSION"};
+  s#https://repo1\.maven\.org/maven2/com/appsflyer/purchase-connector/[0-9.]+/purchase-connector-[0-9.]+\.aar#https://repo1.maven.org/maven2/com/appsflyer/purchase-connector/$version/purchase-connector-$version.aar#g;
 ' "$INSTALLATION_MD"
 
 perl -0pi -e '
@@ -71,5 +81,6 @@ perl -0pi -e '
 
 echo "Updated installation links:"
 echo "  Android plugin bridge: $ANDROID_PLUGIN_BRIDGE_VERSION"
-echo "  Unity wrapper: $UNITY_WRAPPER_VERSION"
+echo "  Android SDK: $ANDROID_SDK_VERSION"
+echo "  Android Purchase Connector: $ANDROID_PC_VERSION"
 echo "  iOS SDK: $IOS_SDK_VERSION"

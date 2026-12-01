@@ -112,6 +112,14 @@ jobs:
             -logFile /tmp/unity-activate.log 2>&1 || true
           grep -E "LICENSE|license|error|Error" /tmp/unity-activate.log || true
 
+      # deploy/build_unity_package.sh builds the Android bridge AAR (DELIVERY-137011) and needs a JDK.
+      - name: Set up JDK 17 (Android bridge AAR)
+        if: inputs.release_tag == ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Build regular package
         if: inputs.release_tag == ''
         run: |
