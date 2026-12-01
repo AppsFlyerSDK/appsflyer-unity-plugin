@@ -21,6 +21,16 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 - iOS AppsFlyer SDK v7.0.4
 - iOS Purchase Connector 7.0.4
 ---
+## 📌 Android bridge ships in the package (7.0.43+)
+
+From **v7.0.43** the Android Unity bridge (`com.appsflyer.unity.*`) ships inside the package as a pre-built AAR, `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar`. The `com.appsflyer:unity-wrapper` Maven artifact is no longer used or published.
+
+- **After upgrading, run Assets > External Dependency Manager > Android Resolver > Force Resolve once.** EDM4U usually re-resolves on import, but if auto-resolution is off, the old `com.appsflyer:unity-wrapper` line stays in `mainTemplate.gradle` and the build stops with an `[AppsFlyer]` error that lists what to remove.
+- **If you added `com.appsflyer:unity-wrapper` yourself** (in `mainTemplate.gradle`, a custom `*Dependencies.xml`, or a `unity-wrapper*.aar` in `Assets/Plugins/Android`), remove it and run **Assets > External Dependency Manager > Android Resolver > Force Resolve**. Otherwise the build stops with an `[AppsFlyer]` error that lists what to remove.
+- **Keep `com.appsflyer:purchase-connector` in `AppsFlyerDependencies.xml`.** Without it, `AppsFlyerPurchaseConnector` calls log an `[AppsFlyer]` warning and do nothing. It only runs when you call `AppsFlyerPurchaseConnector`, and the app still supplies Google Play Billing (see below).
+- If you force a different `purchase-connector` version, use a 2.x version. The bridge is compiled against 2.x.
+- The public C# API does not change.
+
 ## 📌 RPC-schema-aligned plugin core + new async API surface
 
 The plugin's C#/native bridge was migrated to a JSON-RPC transport
