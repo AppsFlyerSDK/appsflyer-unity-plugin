@@ -35,5 +35,5 @@ Return:
 
 - Keep this focused on basic release confidence.
 - Unity builds must be exported before running on emulator/simulator.
-- Note which billing library variant was used (v7 or v8).
+- Note the Billing version in the APK (the test app supplies Billing 8.x).
 - If a key part cannot be tested locally, say so clearly.

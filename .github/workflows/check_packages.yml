@@ -59,6 +59,24 @@ jobs:
     needs: check-packages
     steps:
       - uses: actions/checkout@v4
+      # DELIVERY-137011: the Android bridge AAR is not in git, so the subtree split below does not
+      # contain it. Take it from the package that check-packages validated.
+      - name: Download production packages
+        if: inputs.package_artifact_name != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.package_artifact_name }}
+          path: ${{ runner.temp }}/packages
+      - name: Extract Android bridge AAR
+        run: |
+          if [[ -z "${{ inputs.package_artifact_name }}" ]]; then
+            echo "::error::package_artifact_name is required: the upm branch needs Plugins/Android/AppsFlyerUnityBridge.aar from the production package"
+            exit 1
+          fi
+          python3 .github/workflows/Scripts/extract-package-asset.py \
+            "${{ runner.temp }}/packages/appsflyer-unity-plugin-${{ inputs.plugin_version }}.unitypackage" \
+            Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar \
+            "${{ runner.temp }}/AppsFlyerUnityBridge.aar"
       - name: split branch
         env:
             COMMIT_AUTHOR: ${{ secrets.CI_USERNAME }}
@@ -71,8 +89,10 @@ jobs:
           git config --global user.name "$COMMIT_AUTHOR"
           git config --global user.email "$COMMIT_EMAIL"
           git rm -r Tests
-          git commit -m "Remove Tests folder from upm branch"
-          echo "Removed Tests folder"
+          cp "${{ runner.temp }}/AppsFlyerUnityBridge.aar" Plugins/Android/AppsFlyerUnityBridge.aar
+          git add -f Plugins/Android/AppsFlyerUnityBridge.aar
+          git commit -m "Remove Tests folder and add the Android bridge AAR to the upm branch"
+          echo "Removed Tests folder, added Plugins/Android/AppsFlyerUnityBridge.aar"
           git push -f -u origin upm
       - name: create tag
         run: |
@@ -86,6 +106,24 @@ jobs:
     needs: check-packages
     steps:
       - uses: actions/checkout@v4
+      # DELIVERY-137011: the Android bridge AAR is not in git, so the subtree split below does not
+      # contain it. Take it from the package that check-packages validated.
+      - name: Download production packages
+        if: inputs.package_artifact_name != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.package_artifact_name }}
+          path: ${{ runner.temp }}/packages
+      - name: Extract Android bridge AAR
+        run: |
+          if [[ -z "${{ inputs.package_artifact_name }}" ]]; then
+            echo "::error::package_artifact_name is required: the Strict-upm branch needs Plugins/Android/AppsFlyerUnityBridge.aar from the production package"
+            exit 1
+          fi
+          python3 .github/workflows/Scripts/extract-package-asset.py \
+            "${{ runner.temp }}/packages/strict-mode-sdk/appsflyer-unity-plugin-strict-mode-${{ inputs.plugin_version }}.unitypackage" \
+            Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar \
+            "${{ runner.temp }}/AppsFlyerUnityBridge.aar"
       - name: split branch
         env:
             COMMIT_AUTHOR: ${{ secrets.CI_USERNAME }}
@@ -98,8 +136,10 @@ jobs:
           git config --global user.name "$COMMIT_AUTHOR"
           git config --global user.email "$COMMIT_EMAIL"
           git rm -r Tests
-          git commit -m "Remove Tests folder from Strict-upm branch"
-          echo "Removed Tests folder"
+          cp "${{ runner.temp }}/AppsFlyerUnityBridge.aar" Plugins/Android/AppsFlyerUnityBridge.aar
+          git add -f Plugins/Android/AppsFlyerUnityBridge.aar
+          git commit -m "Remove Tests folder and add the Android bridge AAR to the Strict-upm branch"
+          echo "Removed Tests folder, added Plugins/Android/AppsFlyerUnityBridge.aar"
       - name: Modify for strict mode
         run: |
           DEPS_XML=Editor/AppsFlyerDependencies.xml

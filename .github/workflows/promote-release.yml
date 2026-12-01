@@ -79,15 +79,6 @@ jobs:
           echo "rc_version=$RC_VERSION" >> "$GITHUB_OUTPUT"
           echo "base_version=$BASE_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Validate unity-wrapper on Maven Central
-        run: |
-          WRAPPER_VERSION=$(grep -o 'spec="com.appsflyer:unity-wrapper:[^"]*"' Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml | sed -E 's/.*unity-wrapper:([^"]*)"/\1/' | head -1)
-          if [[ -z "$WRAPPER_VERSION" ]]; then
-            echo "::error::Could not extract unity-wrapper version from AppsFlyerDependencies.xml"
-            exit 1
-          fi
-          scripts/validate-unity-wrapper.sh --version "$WRAPPER_VERSION"
-
       - name: Update installation links
         run: scripts/update-sdk-links.sh
 
@@ -101,8 +92,6 @@ jobs:
             Assets/AppsFlyer/AppsFlyer.cs \
             Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml \
             Assets/AppsFlyer/Plugins/iOS/AppsFlyeriOSWrapper.mm \
-            android-unity-wrapper/unitywrapper/src/main/java/com/appsflyer/unity/AppsFlyerAndroidWrapper.java \
-            android-unity-wrapper/gradle.properties \
             deploy/build_unity_package.sh \
             deploy/strict_mode_build_package.sh \
             CHANGELOG.md \

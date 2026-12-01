@@ -62,6 +62,10 @@ if [[ ! -x "$UNITY_BIN" ]]; then
   exit 1
 fi
 
+# Android bridge AAR (DELIVERY-137011): build it from android-unity-wrapper, or install BRIDGE_AAR
+# when CI already built it. Runs every time so the package never ships a stale AAR.
+UNITY_PATH="$UNITY_BIN" "$REPO_ROOT/scripts/build-android-bridge.sh" --skip-tests
+
 mkdir -p "$OUTPUT_DIR"
 
 TEMP_DIR="$(mktemp -d)"

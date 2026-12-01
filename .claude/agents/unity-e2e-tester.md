@@ -117,7 +117,7 @@ For each run:
 - [ ] `onInstallConversionData` fired — `af_status=Organic`, `is_first_launch=true`
 - [ ] `onDeepLinking` NOT_FOUND on clean launch
 - [ ] No fatal errors in logs
-- [ ] Billing library variant used is the expected one (v7 or v8)
+- [ ] Billing 8.x is in the APK (supplied by the test app; the plugin has no Billing variants)
 
 ---
 
