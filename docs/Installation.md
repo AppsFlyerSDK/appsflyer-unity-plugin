@@ -69,9 +69,13 @@ Add this line for the latest version of the regular mode
   <img src="https://user-images.githubusercontent.com/61788924/199495968-7aa911ed-27c4-4e5b-a496-3771d0405fd4.jpeg"  width="350">
 
   2. Download and add the required Android dependencies to the Assets/Plugins/Android folder:
-      1. [AppsFlyer Android SDK](https://repo1.maven.org/maven2/com/appsflyer/af-android-sdk/6.17.6/af-android-sdk-6.17.6.aar)
-      2. [AppsFlyer Unity Wrapper](https://repo1.maven.org/maven2/com/appsflyer/unity-wrapper/7.0.16/unity-wrapper-7.0.16.aar) - Billing Library 8
-      3. [Google Installreferrer library](https://mvnrepository.com/artifact/com.android.installreferrer/installreferrer/2.1)
+      1. [AppsFlyer Android SDK](https://repo1.maven.org/maven2/com/appsflyer/af-android-sdk/7.0.4/af-android-sdk-7.0.4.aar)
+      2. [AppsFlyer Android Plugin Bridge](https://repo1.maven.org/maven2/com/appsflyer/af-android-plugin-bridge/7.0.13/af-android-plugin-bridge-7.0.13.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)
+      3. [AppsFlyer Purchase Connector](https://repo1.maven.org/maven2/com/appsflyer/purchase-connector/2.3.0/purchase-connector-2.3.0.aar) - needed only if you use Purchase Connector (without it, Purchase Connector calls log a warning and do nothing)
+      4. [Kotlin standard library](https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.jar) - required by the plugin bridge
+      5. [Google Installreferrer library](https://mvnrepository.com/artifact/com.android.installreferrer/installreferrer/2.1)
+      6. [Google Play services ads identifier](https://maven.google.com/web/index.html#com.google.android.gms:play-services-ads-identifier:18.3.0) (`com.google.android.gms:play-services-ads-identifier:18.3.0`) - lets the SDK read the Google Advertising ID
+      7. The transitive dependencies of these libraries (for example `af-android-sdk-base`). Installing with EDM4U resolves all of them for you, so it is the recommended way.
   3. Download and add the required iOS dependencies to the Assets/Plugins/iOS/AppsFlyer folder:
       1. [Download](https://github.com/AppsFlyerSDK/AppsFlyerFramework/releases/tag/7.0.4) the iOS SDK as a static library `AppsFlyerLib.xcframework.zip`
       2. Unzip the file you downloaded
