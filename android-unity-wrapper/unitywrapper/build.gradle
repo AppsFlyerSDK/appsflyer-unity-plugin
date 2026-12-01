@@ -61,5 +61,3 @@ dependencies {
     // provide a real implementation for plain JVM unit tests.
     testImplementation 'org.json:json:20231013'
 }
-
-apply from: file('publish.gradle')
