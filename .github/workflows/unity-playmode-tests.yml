@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   run-unity-tests:
-    name: Playmode — ${{ matrix.targetPlatform }}
+    name: ${{ matrix.testMode == 'editmode' && 'Editmode' || 'Playmode' }} — ${{ matrix.targetPlatform }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -29,6 +29,11 @@ jobs:
       matrix:
         testMode: [playmode]
         targetPlatform: [iOS, Android, Shared]
+        # Editor-only tests (Assets/AppsFlyer/Tests/Editor, e.g. AppsFlyerStaleWrapperCheck) once,
+        # on Android since they cover the Android build hooks.
+        include:
+          - testMode: editmode
+            targetPlatform: Android
 
     steps:
       - uses: actions/checkout@v4
@@ -66,9 +71,9 @@ jobs:
         with:
           projectPath: .
           testMode: ${{ matrix.testMode }}
-          artifactsPath: ${{ matrix.targetPlatform }}-artifacts
+          artifactsPath: ${{ matrix.targetPlatform }}-${{ matrix.testMode }}-artifacts
           githubToken: ${{ secrets.GITHUB_TOKEN }}
-          checkName: ${{ matrix.targetPlatform }} Test Results
+          checkName: ${{ matrix.targetPlatform }}${{ matrix.testMode == 'editmode' && ' Editmode' || '' }} Test Results
           customParameters: >
             -nographics
             -buildTarget ${{ matrix.targetPlatform == 'Shared' && 'StandaloneLinux64' || matrix.targetPlatform }}
@@ -78,5 +83,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Test results - ${{ matrix.targetPlatform }}
+          name: Test results - ${{ matrix.targetPlatform }}${{ matrix.testMode == 'editmode' && ' editmode' || '' }}
           path: ${{ steps.tests.outputs.artifactsPath }}

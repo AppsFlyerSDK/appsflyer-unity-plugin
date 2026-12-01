@@ -21,6 +21,16 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 - iOS AppsFlyer SDK v7.0.4
 - iOS Purchase Connector 7.0.4
 ---
+## 📌 Android bridge ships in the package (7.0.43+)
+
+From **v7.0.43** the Android Unity bridge (`com.appsflyer.unity.*`) ships inside the package as a pre-built AAR, `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar`. The `com.appsflyer:unity-wrapper` Maven artifact is no longer used or published.
+
+- **After upgrading, run Assets > External Dependency Manager > Android Resolver > Force Resolve once.** EDM4U usually re-resolves on import, but if auto-resolution is off, the old `com.appsflyer:unity-wrapper` line stays in `mainTemplate.gradle` and the build stops with an `[AppsFlyer]` error that lists what to remove.
+- **If you added `com.appsflyer:unity-wrapper` yourself** (in `mainTemplate.gradle`, a custom `*Dependencies.xml`, or a `unity-wrapper*.aar` in `Assets/Plugins/Android`), remove it and run **Assets > External Dependency Manager > Android Resolver > Force Resolve**. Otherwise the build stops with an `[AppsFlyer]` error that lists what to remove.
+- **Keep `com.appsflyer:purchase-connector` in `AppsFlyerDependencies.xml`.** Without it, `AppsFlyerPurchaseConnector` calls log an `[AppsFlyer]` warning and do nothing. It only runs when you call `AppsFlyerPurchaseConnector`, and the app still supplies Google Play Billing (see below).
+- If you force a different `purchase-connector` version, use a 2.x version. The bridge is compiled against 2.x.
+- The public C# API does not change.
+
 ## 📌 RPC-schema-aligned plugin core + new async API surface
 
 The plugin's C#/native bridge was migrated to a JSON-RPC transport
@@ -79,7 +89,7 @@ From **v6.18.0** onward, the Unity plugin ships as a **single release line** wit
 
 ### Still on Billing Library v7?
 
-Use the last **6.17.x** dual-line release: **`v6.17.90`** (Billing v7) or **`v6.17.91`** (Billing v8). See [Installation](/docs/Installation.md) for Maven wrapper coordinates on 6.17.x.
+Use the last **6.17.x** dual-line release: **`v6.17.90`** (Billing v7) or **`v6.17.91`** (Billing v8). Their Android dependencies, including the `com.appsflyer:unity-wrapper` version, are listed in each tag's `AppsFlyerDependencies.xml`: [v6.17.90](https://github.com/AppsFlyerSDK/appsflyer-unity-plugin/blob/v6.17.90/Editor/AppsFlyerDependencies.xml), [v6.17.91](https://github.com/AppsFlyerSDK/appsflyer-unity-plugin/blob/v6.17.91/Editor/AppsFlyerDependencies.xml).
 
 ---  
 ## <a id="new-in-6171">     🎉 New in 6.17.1 - Purchase Connector Integration 

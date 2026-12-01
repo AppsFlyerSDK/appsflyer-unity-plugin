@@ -1,5 +1,25 @@
 # Versions
 
+## v7.0.43
+* **Change (DELIVERY-137011):** The Android Unity bridge (`AppsFlyerRPCBridge`, `PurchaseRevenueBridge`,
+  `AppsFlyerAndroidWrapper`) ships inside the package as a pre-built AAR, `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar`.
+  CI builds it from `android-unity-wrapper/unitywrapper` (same code and Gradle setup as before; only the Maven publish
+  setup is removed). The `com.appsflyer:unity-wrapper` Maven artifact is removed
+  from `AppsFlyerDependencies.xml` and is no longer published. Class names and the C# API are unchanged.
+* New `AppsFlyerStaleWrapperCheck` fails the Android build with a clear message if
+  `com.appsflyer:unity-wrapper` is still declared in the generated Gradle project or a `unity-wrapper*.aar` is present.
+* Keep `com.appsflyer:purchase-connector` in `AppsFlyerDependencies.xml`. The bridge AAR does not bundle it;
+  without it at runtime, Purchase Connector calls log an `[AppsFlyer]` warning and do nothing.
+* `com.appsflyer:af-android-sdk` is now pinned in `AppsFlyerDependencies.xml` (7.0.4). It used to be raised
+  through the unity-wrapper's BOM; without the pin, `af-android-plugin-bridge` 7.0.13 would pull in `af-android-sdk` 7.0.1.
+* Release pipeline: the Maven publish/validate jobs are replaced by RC-BRIDGE-SOURCE (unit tests + AAR build). The AAR
+  passes to the package job as a workflow artifact.
+
+* Update af-android-plugin-bridge version - 7.0.13
+* Update AppsFlyerRPC version - 7.0.41
+* Update iOS Purchase Connector version - 7.0.4
+* Update Android Purchase Connector version - 2.3.0
+* Unity plugin version - 7.0.43-rc1
 ## v7.0.42
 * **Fix (DELIVERY-137580):** Android Purchase Connector is enabled again. `com.appsflyer:purchase-connector:2.3.0`
   had been commented out in `AppsFlyerDependencies.xml` because of a manifest-package collision with

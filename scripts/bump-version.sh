@@ -8,8 +8,8 @@
 #     [--ios-pc-version 6.18.0] \
 #     [--android-pc-version 2.2.0]
 #
-# The unity-wrapper version defaults to the plugin base version (RC suffix
-# stripped, e.g. 6.18.0-rc1 -> 6.18.0). Override with --unity-wrapper-version.
+# The Android Unity bridge ships as a pre-built AAR inside the package (DELIVERY-137011), so there
+# is no unity-wrapper Maven version to bump.
 # iOS Purchase Connector defaults to --ios-sdk-version; override with --ios-pc-version.
 # Android Purchase Connector version is independent; omit to leave it unchanged.
 # Run from the repo root.
@@ -19,7 +19,6 @@ set -euo pipefail
 PLUGIN_VERSION=""
 ANDROID_PLUGIN_BRIDGE_VERSION=""
 IOS_RPC_VERSION=""
-UNITY_WRAPPER_VERSION=""
 ANDROID_PC_VERSION=""
 IOS_PC_VERSION=""
 ANDROID_BILLING_VERSION=""
@@ -31,7 +30,7 @@ while [[ $# -gt 0 ]]; do
     --plugin-version) PLUGIN_VERSION="$2"; shift 2 ;;
     --android-plugin-bridge-version) ANDROID_PLUGIN_BRIDGE_VERSION="$2"; shift 2 ;;
     --ios-rpc-version) IOS_RPC_VERSION="$2"; shift 2 ;;
-    --unity-wrapper-version) UNITY_WRAPPER_VERSION="$2"; shift 2 ;;
+    --unity-wrapper-version) echo "Warning: --unity-wrapper-version is ignored; the unity-wrapper artifact was removed (DELIVERY-137011)" >&2; shift 2 ;;
     --android-pc-version) ANDROID_PC_VERSION="$2"; shift 2 ;;
     --ios-pc-version) IOS_PC_VERSION="$2"; shift 2 ;;
     --android-billing-version) ANDROID_BILLING_VERSION="$2"; shift 2 ;;
@@ -46,14 +45,12 @@ done
 [[ -z "$IOS_RPC_VERSION" ]]               && { echo "Error: --ios-rpc-version is required";               exit 1; }
 
 BASE_VERSION="${PLUGIN_VERSION%%-rc*}"
-UNITY_WRAPPER_VERSION="${UNITY_WRAPPER_VERSION:-$BASE_VERSION}"
 
 echo "Bumping versions:"
 echo "  plugin:                  $PLUGIN_VERSION"
 echo "  plugin-base:             $BASE_VERSION"
 echo "  android-plugin-bridge:   $ANDROID_PLUGIN_BRIDGE_VERSION"
 echo "  ios-rpc:                 $IOS_RPC_VERSION"
-echo "  unity-wrapper:           $UNITY_WRAPPER_VERSION"
 echo "  ios-pc:                  ${IOS_PC_VERSION:-"(unchanged)"}"
 echo "  android-pc:              ${ANDROID_PC_VERSION:-"(unchanged)"}"
 echo "  android-billing:         ${ANDROID_BILLING_VERSION:-"(unchanged)"}"
@@ -83,9 +80,6 @@ DEPS_XML="Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml"
 echo "[3/11] $DEPS_XML — af-android-plugin-bridge"
 sed -i.bak "s|spec=\"com.appsflyer:af-android-plugin-bridge:[^\"]*\"|spec=\"com.appsflyer:af-android-plugin-bridge:$ANDROID_PLUGIN_BRIDGE_VERSION\"|" "$DEPS_XML"
 
-echo "[4/11] $DEPS_XML — unity-wrapper"
-sed -i.bak "s|spec=\"com.appsflyer:unity-wrapper:[^\"]*\"|spec=\"com.appsflyer:unity-wrapper:$UNITY_WRAPPER_VERSION\"|" "$DEPS_XML"
-
 echo "[5/11] $DEPS_XML — AppsFlyerRPC"
 sed -i.bak "s|name=\"AppsFlyerRPC\" version=\"[^\"]*\"|name=\"AppsFlyerRPC\" version=\"$IOS_RPC_VERSION\"|" "$DEPS_XML"
 
@@ -99,6 +93,12 @@ if [[ -n "$ANDROID_PC_VERSION" ]]; then
   sed -i.bak "s|spec=\"com.appsflyer:purchase-connector:[^\"]*\"|spec=\"com.appsflyer:purchase-connector:$ANDROID_PC_VERSION\"|" "$DEPS_XML"
 fi
 
+if [[ -n "$ANDROID_SDK_VERSION" ]]; then
+  # Pinned since the unity-wrapper (whose BOM used to raise it) was removed (DELIVERY-137011).
+  echo "[6d/11] $DEPS_XML — native Android SDK af-android-sdk → $ANDROID_SDK_VERSION"
+  sed -i.bak "s|spec=\"com.appsflyer:af-android-sdk:[^\"]*\"|spec=\"com.appsflyer:af-android-sdk:$ANDROID_SDK_VERSION\"|" "$DEPS_XML"
+fi
+
 if [[ -n "$IOS_SDK_VERSION" ]]; then
   echo "[6c/11] $DEPS_XML — native iOS AppsFlyer SDK (AppsFlyerFramework-Dynamic / AppsFlyerFramework pod) → $IOS_SDK_VERSION"
   sed -i.bak "s|url=\"https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git\" version=\"[^\"]*\"|url=\"https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git\" version=\"$IOS_SDK_VERSION\"|" "$DEPS_XML"
@@ -106,36 +106,25 @@ if [[ -n "$IOS_SDK_VERSION" ]]; then
 fi
 rm -f "${DEPS_XML}.bak"
 
-# ── 7. android-unity-wrapper/gradle.properties ───────────────────────────────
-ANDROID_WRAPPER_PROPS="android-unity-wrapper/gradle.properties"
-if [[ -f "$ANDROID_WRAPPER_PROPS" ]]; then
-  echo "[7/11] $ANDROID_WRAPPER_PROPS"
-  current_version_code="$(grep '^VERSION_CODE=' "$ANDROID_WRAPPER_PROPS" | cut -d= -f2)"
-  current_version_name="$(grep '^VERSION_NAME=' "$ANDROID_WRAPPER_PROPS" | cut -d= -f2)"
-  if [[ "$current_version_name" != "$UNITY_WRAPPER_VERSION" ]]; then
-    new_version_code=$((current_version_code + 1))
-    sed -i.bak "s|^VERSION_CODE=.*|VERSION_CODE=$new_version_code|" "$ANDROID_WRAPPER_PROPS"
-    echo "  VERSION_CODE=$new_version_code (was $current_version_code)"
+# ── 7. android-unity-wrapper/gradle.properties (bridge AAR build) ─────────
+# The bridge AAR (android-unity-wrapper/unitywrapper) compiles against
+# these versions. Keep them equal to AppsFlyerDependencies.xml.
+HARNESS_PROPS="android-unity-wrapper/gradle.properties"
+set_prop() {
+  local key="$1" value="$2"
+  if grep -q "^$key=" "$HARNESS_PROPS"; then
+    sed -i.bak "s|^$key=.*|$key=$value|" "$HARNESS_PROPS"
   else
-    echo "  VERSION_CODE=$current_version_code (unchanged; VERSION_NAME already $UNITY_WRAPPER_VERSION)"
+    echo "$key=$value" >> "$HARNESS_PROPS"
   fi
-  sed -i.bak "s|^VERSION_NAME=.*|VERSION_NAME=$UNITY_WRAPPER_VERSION|" "$ANDROID_WRAPPER_PROPS"
-  if [[ -n "$ANDROID_PC_VERSION" ]]; then
-    if grep -q "^ANDROID_PC_VERSION=" "$ANDROID_WRAPPER_PROPS"; then
-      sed -i.bak "s|^ANDROID_PC_VERSION=.*|ANDROID_PC_VERSION=$ANDROID_PC_VERSION|" "$ANDROID_WRAPPER_PROPS"
-    else
-      echo "ANDROID_PC_VERSION=$ANDROID_PC_VERSION" >> "$ANDROID_WRAPPER_PROPS"
-    fi
-  fi
-  if [[ -n "$ANDROID_SDK_VERSION" ]]; then
-    echo "  ANDROID_SDK_VERSION=$ANDROID_SDK_VERSION (native af-android-sdk)"
-    if grep -q "^ANDROID_SDK_VERSION=" "$ANDROID_WRAPPER_PROPS"; then
-      sed -i.bak "s|^ANDROID_SDK_VERSION=.*|ANDROID_SDK_VERSION=$ANDROID_SDK_VERSION|" "$ANDROID_WRAPPER_PROPS"
-    else
-      echo "ANDROID_SDK_VERSION=$ANDROID_SDK_VERSION" >> "$ANDROID_WRAPPER_PROPS"
-    fi
-  fi
-  rm -f "${ANDROID_WRAPPER_PROPS}.bak"
+  echo "  $key=$value"
+}
+if [[ -f "$HARNESS_PROPS" ]]; then
+  echo "[7/11] $HARNESS_PROPS"
+  set_prop ANDROID_PLUGIN_BRIDGE_VERSION "$ANDROID_PLUGIN_BRIDGE_VERSION"
+  [[ -n "$ANDROID_PC_VERSION" ]]  && set_prop ANDROID_PC_VERSION "$ANDROID_PC_VERSION"
+  [[ -n "$ANDROID_SDK_VERSION" ]] && set_prop ANDROID_SDK_VERSION "$ANDROID_SDK_VERSION"
+  rm -f "${HARNESS_PROPS}.bak"
 fi
 
 # ── 8. android-unity-wrapper/unitywrapper/build.gradle ──────────────────────
@@ -143,12 +132,20 @@ UNITYWRAPPER_BUILD="android-unity-wrapper/unitywrapper/build.gradle"
 if [[ -f "$UNITYWRAPPER_BUILD" ]]; then
   echo "[8/11] $UNITYWRAPPER_BUILD — af-android-plugin-bridge"
   sed -i.bak "s|af-android-plugin-bridge:[^'\"]*|af-android-plugin-bridge:$ANDROID_PLUGIN_BRIDGE_VERSION|" "$UNITYWRAPPER_BUILD"
-  rm -f "${UNITYWRAPPER_BUILD}.bak"
   if [[ -n "$ANDROID_BILLING_VERSION" ]]; then
-    echo "[8b/11] $UNITYWRAPPER_BUILD — billingclient:billing → $ANDROID_BILLING_VERSION"
+    echo "  billingclient:billing → $ANDROID_BILLING_VERSION"
     sed -i.bak "s|billingclient:billing:[^'\"]*|billingclient:billing:$ANDROID_BILLING_VERSION|" "$UNITYWRAPPER_BUILD"
-    rm -f "${UNITYWRAPPER_BUILD}.bak"
   fi
+  rm -f "${UNITYWRAPPER_BUILD}.bak"
+fi
+
+# ── 8b. test-app/Assets/Editor/TestAppDependencies.xml — Billing (test app only) ──
+# The plugin does not declare Billing; the app supplies it. The test app pins it here.
+TEST_DEPS_XML="test-app/Assets/Editor/TestAppDependencies.xml"
+if [[ -n "$ANDROID_BILLING_VERSION" && -f "$TEST_DEPS_XML" ]]; then
+  echo "[8b/11] $TEST_DEPS_XML — billingclient:billing → $ANDROID_BILLING_VERSION"
+  sed -i.bak "s|spec=\"com.android.billingclient:billing:[^\"]*\"|spec=\"com.android.billingclient:billing:$ANDROID_BILLING_VERSION\"|" "$TEST_DEPS_XML"
+  rm -f "${TEST_DEPS_XML}.bak"
 fi
 
 # ── 9. deploy/build_unity_package.sh ────────────────────────────────────────
@@ -172,14 +169,15 @@ rm -f "${STRICT_SH}.bak"
 # This file is only regenerated by the Android Resolver when it runs inside the
 # Editor UI - CI's batch-mode builds never trigger it, so if this script doesn't
 # also patch the already-resolved coordinates here, a version bump silently
-# leaves CI building against the old af-android-plugin-bridge/unity-wrapper AARs
-# (see commit 45df2922 and the unity-wrapper 7.0.14 drift it took two more bumps
-# to notice).
+# leaves CI building against the old af-android-plugin-bridge AAR (see commit
+# 45df2922).
 MAIN_GRADLE="test-app/Assets/Plugins/Android/mainTemplate.gradle"
 if [[ -f "$MAIN_GRADLE" ]]; then
-  echo "[11/11] $MAIN_GRADLE — af-android-plugin-bridge, unity-wrapper"
+  echo "[11/11] $MAIN_GRADLE — af-android-plugin-bridge, af-android-sdk, purchase-connector, billing"
   sed -i.bak "s|com.appsflyer:af-android-plugin-bridge:[^']*|com.appsflyer:af-android-plugin-bridge:$ANDROID_PLUGIN_BRIDGE_VERSION|" "$MAIN_GRADLE"
-  sed -i.bak "s|com.appsflyer:unity-wrapper:[^']*|com.appsflyer:unity-wrapper:$UNITY_WRAPPER_VERSION|" "$MAIN_GRADLE"
+  [[ -n "$ANDROID_SDK_VERSION" ]] && sed -i.bak "s|com.appsflyer:af-android-sdk:[^']*|com.appsflyer:af-android-sdk:$ANDROID_SDK_VERSION|" "$MAIN_GRADLE"
+  [[ -n "$ANDROID_PC_VERSION" ]] && sed -i.bak "s|com.appsflyer:purchase-connector:[^']*|com.appsflyer:purchase-connector:$ANDROID_PC_VERSION|" "$MAIN_GRADLE"
+  [[ -n "$ANDROID_BILLING_VERSION" ]] && sed -i.bak "s|com.android.billingclient:billing:[^']*|com.android.billingclient:billing:$ANDROID_BILLING_VERSION|" "$MAIN_GRADLE"
   rm -f "${MAIN_GRADLE}.bak"
 fi
 
@@ -190,7 +188,6 @@ if [[ -f "$CHANGELOG" ]]; then
   CHANGELOG_BULLETS=(
     "* Update af-android-plugin-bridge version - $ANDROID_PLUGIN_BRIDGE_VERSION"
     "* Update AppsFlyerRPC version - $IOS_RPC_VERSION"
-    "* Update Android unity-wrapper version - $UNITY_WRAPPER_VERSION"
   )
   if [[ -n "$IOS_PC_VERSION" ]]; then
     CHANGELOG_BULLETS+=("* Update iOS Purchase Connector version - $IOS_PC_VERSION")

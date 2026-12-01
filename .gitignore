@@ -86,3 +86,7 @@ build.gradle_mine
 
 # Local SDK source checkouts for cross-referencing (not part of the plugin)
 .sdk_workspace/
+
+# Android bridge AAR: built by scripts/build-android-bridge.sh, never committed (DELIVERY-137011).
+# Its .meta IS committed so the asset GUID stays stable.
+Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar
