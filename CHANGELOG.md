@@ -15,6 +15,11 @@
 * Release pipeline: the Maven publish/validate jobs are replaced by RC-BRIDGE-SOURCE (unit tests + AAR build). The AAR
   passes to the package job as a workflow artifact.
 
+* Update af-android-plugin-bridge version - 7.0.13
+* Update AppsFlyerRPC version - 7.0.41
+* Update iOS Purchase Connector version - 7.0.4
+* Update Android Purchase Connector version - 2.3.0
+* Unity plugin version - 7.0.43-rc1
 ## v7.0.42
 * **Fix (DELIVERY-137580):** Android Purchase Connector is enabled again. `com.appsflyer:purchase-connector:2.3.0`
   had been commented out in `AppsFlyerDependencies.xml` because of a manifest-package collision with
