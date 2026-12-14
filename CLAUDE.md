@@ -72,3 +72,64 @@ The plugin does not declare Google Play Billing; the app supplies Billing 8.x (U
 
 ### CI
 RC and production release gates run through `.github/workflows/rc-release.yml`, `rc-smoke.yml`, and `release_production_workflow.yml`. Pre-publish gates include Unity playmode unit tests (`.github/workflows/unity-playmode-tests.yml`, iOS/Android/Shared) in parallel with E2E, plus the tooling scenario runner (`.af-e2e/test-plan.json`). Post-publish smoke uses `.af-smoke/rc-test-plan.json`.
+
+## AI delivery workflow
+
+The feature delivery workflow (Alice PM → Bob/Erin → Dave) is described in `.claude/WORKFLOW.md`.
+
+### Starting a feature
+
+To start the full feature delivery workflow, use the slash command:
+
+```
+/af-ship <short description>
+```
+
+Variants: `/af-ship-from-prd <notion-url-or-path>` and `/af-ship-from-tech-design <notion-url-or-path>`. `/af-quiz-me` builds a quiz from a tech design and the feature catalog.
+
+This invokes Alice, who writes a PRD, coordinates Bob and Erin if needed, and
+manages Dave through tech design, implementation, and feature documentation.
+Nothing else triggers the full workflow — all other requests go directly to the
+relevant skill.
+
+### Direct invocation
+
+For everything outside of feature delivery, invoke skills directly:
+
+| Task | Invoke |
+|------|--------|
+| Code question, architecture, implementation | `dave-unity-engineer` |
+| Maintenance task (see list below) | `dave-unity-engineer` |
+| Platform API research, version behavior | `bob-unity-researcher` |
+| Payload analysis, field mapping, schema review | `erin-unity-analyst` |
+
+The existing task skills listed under "Claude Skills" above (`plugin-api-change`, `sdk-version-bump`, `plugin-release`, …) still apply; Dave uses them.
+
+### Feature catalog
+
+`internal-docs/features/` holds one `F-NNN-<slug>.md` per public capability (C# API, Android bridge, iOS plugin, Purchase Connector, build/packaging), with verified call chains. Start from `internal-docs/features/INDEX.md` and `internal-docs/features/DIAGRAM.md`; new docs follow `internal-docs/features/TEMPLATE.md`. Regenerate or extend with `.claude/prompts/generate-feature-catalog.md`. The issue-case bank (`internal-docs/issue-cases/`) has not been generated yet — `.claude/prompts/generate-issue-cases.md` builds it.
+
+## Maintenance bypass
+
+The following do not require a PRD or Alice review — invoke Dave directly:
+
+- Version bumps via `scripts/bump-version.sh` (`AppsFlyer.cs` `kAppsFlyerPluginVersion`, `package.json`, `AppsFlyerDependencies.xml`, `android-unity-wrapper/gradle.properties`, README, deploy scripts, test-app dependency files)
+- `CHANGELOG.md` updates
+- Native SDK / `af-android-plugin-bridge` / `AppsFlyerRPC` / Purchase Connector / Play Billing dependency bumps with no public C# API change (use the `sdk-version-bump` skill)
+- Rebuilding the Android bridge AAR with `scripts/build-android-bridge.sh` (never commit the AAR)
+- CI workflow and release-script fixes under `.github/workflows/`, `scripts/` and `deploy/`
+- `test-app/` and E2E plan (`.af-e2e/`) changes
+- Doc-only edits in `docs/`, `README.md` or `internal-docs/`
+- Lint/formatting fixes, renames, dead-code removal, comment cleanup with no public API change
+
+## Output contract
+
+Every `/af-ship` deliverable must include:
+
+- Alice PRD (`internal-docs/prds/`)
+- Bob findings (if invoked, `internal-docs/researches/`)
+- Erin payload impact (if invoked, `internal-docs/payloads/`)
+- Dave tech design (`internal-docs/tech-designs/`)
+- Dave implementation + unit tests
+- Dave feature doc (`internal-docs/features/`)
+- Alice sign-off at each phase
