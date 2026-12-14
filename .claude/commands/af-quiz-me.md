@@ -17,7 +17,7 @@ List all `.md` files in `internal-docs/tech-designs/`.
 **If the user replies `project` (or $ARGUMENTS is `project`):**
 Check whether `internal-docs/features/INDEX.md` exists.
 - If it does not exist, stop and say:
-  "No feature catalog found. Run `/af-generate-feature-catalog` first to build `internal-docs/features/`, then try again."
+  "No feature catalog found. Run the prompt in `.claude/prompts/generate-feature-catalog.md` first to build `internal-docs/features/`, then try again."
 - If it exists, read `internal-docs/features/INDEX.md` to get the full list of features, then read each individual `internal-docs/features/F-*.md` file.
   Set `<slug>` to `project` and `<title>` to the project name derived from `INDEX.md` (e.g. `MyProject — Project Quiz`).
   Proceed to Step 3 in **project mode** (random 10 questions across all features).
