@@ -1,6 +1,10 @@
 # Versions
 
-## v7.0.43
+## v7.1.0
+* **Fix (DELIVERY-139830):** The iOS post-build step no longer lowers `IPHONEOS_DEPLOYMENT_TARGET`. It parsed the
+  target with the machine's culture, so on comma-decimal locales (e.g. pl-PL) "15.0" failed to parse and was replaced
+  with 13.0, which Xcode 27.3+ rejects. The target is now parsed culture-independently (also accepts "12.4.1"), checked
+  per build config, and only raised when it is below 13.0. An empty or unreadable value is left unchanged with a warning.
 * **Change (DELIVERY-137011):** The Android Unity bridge (`AppsFlyerRPCBridge`, `PurchaseRevenueBridge`,
   `AppsFlyerAndroidWrapper`) ships inside the package as a pre-built AAR, `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar`.
   CI builds it from `android-unity-wrapper/unitywrapper` (same code and Gradle setup as before; only the Maven publish
