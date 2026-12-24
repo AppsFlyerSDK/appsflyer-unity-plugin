@@ -6,7 +6,7 @@ namespace AppsFlyerSDK
     // AppsFlyer minimum. Kept outside #if UNITY_IOS so editor tests run on any build target.
     // System.Version parsing does not depend on the machine's culture (DELIVERY-139830:
     // float.TryParse("15.0") fails under pl-PL and the target was lowered to 13.0).
-    public static class AppsFlyerDeploymentTarget
+    internal static class AppsFlyerDeploymentTarget
     {
         // AppsFlyerRPC requires iOS 13.0+.
         public const string MinimumVersion = "13.0";

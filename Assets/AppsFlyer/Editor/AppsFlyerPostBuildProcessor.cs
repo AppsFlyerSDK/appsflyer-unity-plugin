@@ -55,6 +55,7 @@ namespace AppsFlyerSDK
 
             string mainTarget = proj.GetUnityMainTargetGuid();
             bool changed = false;
+            var unreadable = new System.Collections.Generic.List<string>();
 
             foreach (string configName in proj.BuildConfigNames())
             {
@@ -69,11 +70,16 @@ namespace AppsFlyerSDK
                         changed = true;
                         break;
                     case AppsFlyerDeploymentTarget.Decision.Unknown:
-                        UnityEngine.Debug.LogWarning("[AppsFlyer] Could not read " + property + " ('" + current +
-                            "') for build config '" + configName + "'. Left unchanged. AppsFlyer requires iOS " +
-                            AppsFlyerDeploymentTarget.MinimumVersion + " or later.");
+                        unreadable.Add(configName + " = '" + current + "'");
                         break;
                 }
+            }
+
+            if (unreadable.Count > 0)
+            {
+                UnityEngine.Debug.LogWarning("[AppsFlyer] Could not read " + property + " in build configs: " +
+                    string.Join(", ", unreadable.ToArray()) + ". Left unchanged. AppsFlyer requires iOS " +
+                    AppsFlyerDeploymentTarget.MinimumVersion + " or later.");
             }
 
             if (changed) proj.WriteToFile(projPath);
