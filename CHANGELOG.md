@@ -11,6 +11,8 @@
   A null `AFAdRevenueData` is no longer sent (it was rejected by native); an unknown network falls back to custom.
 * **Change (Android):** Purchase Connector 2.4.0 with **Google Play Billing Library 9**. Apps that use Purchase Connector
   need Unity IAP 5.4+ (Billing 9.0.0). Unity IAP 5.0-5.3 (Billing 8) are not supported.
+* **Change (Android):** Minimum API Level is now **23** (was 21). Purchase Connector 2.4.0 sets `minSdkVersion` 23 and
+  the plugin always declares it, so apps below 23 fail the manifest merge even if they don't use Purchase Connector.
 * **Change (Android):** AppsFlyer Android artifacts come from `https://art.af-sdk.io/android/maven/` (no longer Maven
   Central). `AppsFlyerDependencies.xml` declares the repository for EDM4U.
 * **Change (iOS):** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are Swift Package Manager only (not on

@@ -25,6 +25,7 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 
 - **Android artifacts moved to AppsFlyer's Maven repository.** From 7.1.0, `af-android-sdk`, `af-android-plugin-bridge` and `purchase-connector` are published to `https://art.af-sdk.io/android/maven/`, not Maven Central. `AppsFlyerDependencies.xml` declares this repository, so EDM4U adds it to the generated Gradle project. If you manage Gradle repositories yourself (for example `repositoriesMode` set to `FAIL_ON_PROJECT_REPOS`, or a custom `settingsTemplate.gradle`), add `maven { url "https://art.af-sdk.io/android/maven/" }` there.
 - **Google Play Billing Library 9.** The Android Purchase Connector is now 2.4.0, built for Billing 9. Apps that call `AppsFlyerPurchaseConnector` on Android need **Unity IAP (`com.unity.purchasing`) 5.4 or newer**, which includes Billing 9.0.0. See [Google Play Billing Library 9](#billing-9).
+- **Android minSdk 23.** Purchase Connector 2.4.0 sets `minSdkVersion` 23, and the plugin always declares it, so the Android manifest merge fails for any app with Minimum API Level below 23, even if the app never calls `AppsFlyerPurchaseConnector`. Set Player Settings > Android > Minimum API Level to 23 or higher. (af-android-sdk and af-android-plugin-bridge 7.1.0 still need 21.)
 - **Deferred deep link hold.** New `AppsFlyer.disableAutomaticDeferredDeepLink()` (call before `init()`) and `AppsFlyer.performDeferredDeepLinking()` let the app send the deferred deep link request later, for example after its consent screen.
 - **New mediation networks:** `MediationNetwork.GoogleAdManager` and `MediationNetwork.CloudX` for `logAdRevenue`.
 - **iOS 7.1.0 natives are Swift Package Manager only.** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are not published to CocoaPods. Keep EDM4U's iOS Resolver setting "Use Swift Package Manager" on.
@@ -93,7 +94,8 @@ From **v7.1.0**, the Android Purchase Connector (2.4.0) uses **Google Play Billi
 
 - **Unity IAP:** Use **Unity IAP (`com.unity.purchasing`) 5.4 or newer**, which includes Billing 9.0.0. Unity IAP 5.0-5.3 include Billing 8 and do **not** work with Purchase Connector in 7.1.0.
 - **The app provides Billing:** if you call `AppsFlyerPurchaseConnector` on Android, your app must include `com.android.billingclient:billing` 9.x, normally through Unity IAP 5.4+. Without it, Purchase Connector does not work and logs a warning. Apps that never call `AppsFlyerPurchaseConnector` are not affected.
-- **Still on Billing 8?** Stay on Unity plugin 7.0.42 (Purchase Connector 2.3.0).
+- **Android minSdk 23:** Purchase Connector 2.4.0 requires Minimum API Level 23. The plugin always declares it, so this applies to every app on 7.1.0, not only apps that use Purchase Connector.
+- **Still on Billing 8 or below minSdk 23?** Stay on Unity plugin 7.0.42 (Purchase Connector 2.3.0, minSdk 21).
 
 ## 📌 Google Play Billing Library 8 (6.18.0 - 7.0.x)
 
