@@ -24,8 +24,9 @@ The AppsFlyer ROI360 purchase connector is used to validate and report in-app pu
 - Unity AppsFlyer plugin **6.17.1** and higher
 
 ### Android Requirements
-- Google Play Billing library version **8.x.x**, provided by the app (e.g. Unity IAP 5.x). Billing 7 is supported only by the 6.17.x dual-line releases (see below)
-- Unity AppsFlyer plugin **6.17.1** and higher
+- Unity AppsFlyer plugin **7.1.0** and higher: Google Play Billing library version **9.x.x**, provided by the app (Unity IAP **5.4** or newer)
+- Unity AppsFlyer plugin **6.18.0 - 7.0.x**: Google Play Billing library version **8.x.x** (Unity IAP 5.0 - 5.3)
+- Billing 7 is supported only by the 6.17.x dual-line releases (see below)
 
 ### General Requirements
 - Unity version **2020.3** and higher

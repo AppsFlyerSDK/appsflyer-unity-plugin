@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 DEPLOY_PATH="$SCRIPT_DIR/outputs"
-PACKAGE_NAME="appsflyer-unity-plugin-strict-mode-7.0.42.unitypackage"
+PACKAGE_NAME="appsflyer-unity-plugin-strict-mode-7.1.0.unitypackage"
 UNITY_BIN="${UNITY_PATH:-/Applications/Unity/Unity.app/Contents/MacOS/Unity}"
 EDM_PACKAGE="$REPO_ROOT/Assets/ExternalDependencyManager/Editor/external-dependency-manager-1.2.187.unitypackage"
 OUTPUT_DIR="$DEPLOY_PATH"
@@ -70,6 +70,7 @@ mkdir -p "$OUTPUT_DIR"
 
 TEMP_DIR="$(mktemp -d)"
 DEPS_XML="$REPO_ROOT/Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml"
+POST_BUILD_CS="$REPO_ROOT/Assets/AppsFlyer/Editor/AppsFlyerPostBuildProcessor.cs"
 TESTS_DIR="$REPO_ROOT/Assets/AppsFlyer/Tests"
 TESTS_META="$REPO_ROOT/Assets/AppsFlyer/Tests.meta"
 TESTS_BACKUP="$TEMP_DIR/Tests"
@@ -80,6 +81,9 @@ TESTS_META_MOVED=false
 cleanup() {
   if [[ -f "$TEMP_DIR/AppsFlyerDependencies.xml" ]]; then
     cp "$TEMP_DIR/AppsFlyerDependencies.xml" "$DEPS_XML"
+  fi
+  if [[ -f "$TEMP_DIR/AppsFlyerPostBuildProcessor.cs" ]]; then
+    cp "$TEMP_DIR/AppsFlyerPostBuildProcessor.cs" "$POST_BUILD_CS"
   fi
   if [[ "$TESTS_MOVED" == "true" && -d "$TESTS_BACKUP" ]]; then
     rm -rf "$TESTS_DIR"
@@ -98,28 +102,42 @@ trap cleanup EXIT
 echo "Start build for $PACKAGE_NAME"
 
 cp "$DEPS_XML" "$TEMP_DIR/AppsFlyerDependencies.xml"
+cp "$POST_BUILD_CS" "$TEMP_DIR/AppsFlyerPostBuildProcessor.cs"
 
-echo "Removing all remoteSwiftPackage (SPM) blocks so strict mode resolves exclusively via CocoaPods."
-# Strict-mode pods (AppsFlyerFramework/Strict, PurchaseConnector/Strict) have no SPM
-# equivalents, so any remoteSwiftPackage block left in place would still be added by
-# EDM4U's SwiftPackageManager.AddPackagesToProject(), which applies every declared
-# remoteSwiftPackage unconditionally regardless of the iosPods block. That would pull
-# in the regular (non-strict) SPM packages alongside the strict CocoaPods below.
-sed -i.bak '/<remoteSwiftPackage /,/<\/remoteSwiftPackage>/d' "$DEPS_XML"
-# Drop the now-stale comment (from the non-strict XML) that documents the SPM/iosPod
-# fallback behavior, since strict mode no longer declares any remoteSwiftPackage.
-sed -i.bak '/<!-- iOS dependencies via Swift Package Manager/,/disabled it falls back to the iosPods entries unchanged, so the Podfile path still works. -->/d' "$DEPS_XML"
-
-echo "Swapping AppsFlyerFramework, AppsFlyerRPC, and PurchaseConnector iosPods to their strict-mode subspecs."
-# AppsFlyerRPC's default ("Main") subspec depends on the plain AppsFlyerFramework pod, not
-# AppsFlyerFramework/Strict, so it must also be pinned to its own Strict subspec here —
-# otherwise CocoaPods pulls in both AppsFlyerFramework subspecs for the same target, each
-# vendoring an xcframework product named AppsFlyerLib.xcframework, causing pod install to
-# fail with "conflicting names: appsflyerlib.xcframework".
-sed -i.bak 's|name="AppsFlyerFramework"|name="AppsFlyerFramework/Strict"|' "$DEPS_XML"
-sed -i.bak 's|name="AppsFlyerRPC"|name="AppsFlyerRPC/Strict"|' "$DEPS_XML"
-sed -i.bak 's|name="PurchaseConnector"|name="PurchaseConnector/Strict"|g' "$DEPS_XML"
+echo "Switching iOS dependencies to their strict-mode variants (SPM)."
+# 7.1.0 natives are SPM-only (no 7.1.0 CocoaPods), so strict mode moved back from CocoaPods-only
+# (2750ef3) to SPM. Rules, learned in d25a9e4 and 2750ef3:
+# - EDM4U's podsToIgnore check (IOSResolver.GenPodfile) is an exact string compare between an
+#   iosPod's name and a swiftPackage's replacesPod, so each pair is renamed together.
+# - SwiftPackageManager.AddPackagesToProject() adds every declared remoteSwiftPackage, so a
+#   package strict mode can't use must be deleted, not just left unmatched.
+# - AppsFlyerRPC's default product links the regular SDK, so it must use AppsFlyerRPCStrict.
+# AppsFlyerFramework -> AppsFlyerFramework-Strict / AppsFlyerLib-Strict (a static xcframework).
+sed -i.bak 's|url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git"|url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Strict.git"|' "$DEPS_XML"
+sed -i.bak 's|<swiftPackage name="AppsFlyerLib-Dynamic" replacesPod="AppsFlyerFramework"/>|<swiftPackage name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"/>|' "$DEPS_XML"
+sed -i.bak 's|<iosPod name="AppsFlyerFramework" |<iosPod name="AppsFlyerFramework/Strict" |' "$DEPS_XML"
+# AppsFlyerRPC -> the AppsFlyerRPCStrict product of the same package.
+sed -i.bak 's|<swiftPackage name="AppsFlyerRPC" replacesPod="AppsFlyerRPC"/>|<swiftPackage name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"/>|' "$DEPS_XML"
+sed -i.bak 's|<iosPod name="AppsFlyerRPC" |<iosPod name="AppsFlyerRPC/Strict" |' "$DEPS_XML"
+# PurchaseConnector: no strict-safe build exists for 7.1.0. PurchaseConnector-Dynamic loads
+# @rpath/AppsFlyerLib.framework, which the static strict SDK doesn't produce (launch crash),
+# and the PurchaseConnector SPM product pulls in the regular AppsFlyerFramework-Static. So the
+# strict package ships without it; AppsFlyeriOSWrapper's __has_include guards compile it out.
+sed -i.bak '/<remoteSwiftPackage url="https:\/\/github.com\/AppsFlyerSDK\/PurchaseConnector-Dynamic.git"/,/<\/remoteSwiftPackage>/d' "$DEPS_XML"
+sed -i.bak '/<iosPod name="PurchaseConnector" /d' "$DEPS_XML"
 rm -f "$DEPS_XML.bak"
+for expected in 'AppsFlyerFramework-Strict.git' 'name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"' \
+    'name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"' 'iosPod name="AppsFlyerFramework/Strict"' 'iosPod name="AppsFlyerRPC/Strict"'; do
+  grep -qF "$expected" "$DEPS_XML" || { echo "Strict swap failed: '$expected' not found in $DEPS_XML" >&2; exit 1; }
+done
+if grep -qE 'PurchaseConnector|AppsFlyerFramework-Dynamic' "$DEPS_XML"; then
+  echo "Strict swap failed: a non-strict iOS dependency is still declared in $DEPS_XML" >&2; exit 1
+fi
+
+echo "Turning off dynamic framework embedding in the post-build step."
+grep -qF 'StrictModePackage = false;' "$POST_BUILD_CS" || { echo "StrictModePackage flag not found in $POST_BUILD_CS" >&2; exit 1; }
+sed -i.bak 's|StrictModePackage = false;|StrictModePackage = true;|' "$POST_BUILD_CS"
+rm -f "$POST_BUILD_CS.bak"
 
 if [[ -d "$TESTS_DIR" ]]; then
   echo "Temporarily moving Tests folder to avoid NUnit compilation errors in batch mode."

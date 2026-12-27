@@ -66,7 +66,7 @@ C# API → P/Invoke / DllImport → Native Android/iOS SDK
 - Kotlin + Java, built by Gradle (not by Unity); Unity links the AAR into `unityLibrary` as a local `libs/` dependency
 - The AAR has no POM: its runtime dependencies come from `Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml`
 - `AppsFlyerAndroid.cs` calls `AndroidJavaClass` / `AndroidJavaObject`
-- `android-unity-wrapper/` is the same Gradle project as before 7.0.43, without the Maven publish; it unit-tests and builds the AAR, nothing is published
+- `android-unity-wrapper/` is the same Gradle project as before 7.1.0, without the Maven publish; it unit-tests and builds the AAR, nothing is published
 
 ### iOS Layer (`Assets/AppsFlyer/Plugins/iOS/`)
 - `AppsFlyeriOSWrapper.mm` — Objective-C++ bridge

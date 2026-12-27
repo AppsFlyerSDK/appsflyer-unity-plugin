@@ -19,6 +19,9 @@ dependencyResolutionManagement {
         mavenCentral()
 // Android Resolver Repos Start
         def unityProjectPath = $/file:///**DIR_UNITYPROJECT**/$.replace("\\", "/")
+        maven {
+            url "https://art.af-sdk.io/android/maven/" // Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml:9
+        }
         mavenLocal()
 // Android Resolver Repos End
         flatDir {

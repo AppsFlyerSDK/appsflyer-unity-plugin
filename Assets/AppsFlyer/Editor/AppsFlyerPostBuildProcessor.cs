@@ -21,6 +21,12 @@ namespace AppsFlyerSDK
             "PurchaseConnector.framework",
         };
 
+        // deploy/strict_mode_build_package.sh sets this to true in the strict-mode package. There,
+        // AppsFlyerLib comes from AppsFlyerFramework-Strict, a static xcframework, and the package
+        // ships without PurchaseConnector, so no dynamic framework is produced and there is
+        // nothing to embed.
+        internal static readonly bool StrictModePackage = false;
+
         // Run after Unity's own post-process steps (order 100)
         [PostProcessBuild(101)]
         public static void OnPostProcessBuild(BuildTarget buildTarget, string buildPath)
@@ -96,6 +102,8 @@ namespace AppsFlyerSDK
         // builds stay idempotent without scanning the raw project text.
         private static void EmbedDynamicFrameworkDependencies(string buildPath)
         {
+            if (StrictModePackage) return;
+
             string projPath = PBXProject.GetPBXProjectPath(buildPath);
             PBXProject proj = new PBXProject();
             proj.ReadFromFile(projPath);

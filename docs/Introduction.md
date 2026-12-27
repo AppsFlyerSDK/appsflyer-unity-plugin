@@ -36,10 +36,10 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 
 ### <a id="plugin-build-for"> This plugin is built for
 
-- Android AppsFlyer SDK v7.0.4
-- Android Purchase Connector 2.3.0
-- iOS AppsFlyer SDK v7.0.4
-- iOS Purchase Connector 7.0.4
+- Android AppsFlyer SDK v7.1.0
+- Android Purchase Connector 2.4.0
+- iOS AppsFlyer SDK v7.1.0
+- iOS Purchase Connector 7.1.0
 ---
 
 ## 📌 Important: Two Versions of Unity Plugin v6.17.7

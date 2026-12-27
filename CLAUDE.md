@@ -42,7 +42,7 @@ C# API (`AppsFlyerSDK` namespace) → P/Invoke / AndroidJavaClass → Native And
 - `Assets/AppsFlyer/AppsFlyeriOS.cs` — iOS platform delegation (`[DllImport("__Internal")]`)
 - `Assets/AppsFlyer/AppsFlyerPurchaseConnector.cs` — in-app purchase validation
 - `Assets/AppsFlyer/Plugins/iOS/AppsFlyeriOSWrapper.mm` — Objective-C++ bridge
-- `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar` — the Android bridge, pre-built. Git-ignored (only its `.meta` is committed); `scripts/build-android-bridge.sh` builds it. No `unity-wrapper` Maven artifact since 7.0.43
+- `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar` — the Android bridge, pre-built. Git-ignored (only its `.meta` is committed); `scripts/build-android-bridge.sh` builds it. No `unity-wrapper` Maven artifact since 7.1.0
 - `android-unity-wrapper/unitywrapper/` — bridge source (`AppsFlyerRPCBridge.kt`, `PurchaseRevenueBridge.kt`, `AppsFlyerAndroidWrapper.java`) and unit tests; builds the AAR (nothing is published)
 - `Assets/AppsFlyer/Editor/` — Unity editor extensions
 - `Assets/AppsFlyer/Tests/` — Unity playmode test suite

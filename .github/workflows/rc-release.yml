@@ -182,7 +182,7 @@ jobs:
               exit 1
             fi
           done
-          # Since 7.0.43 the Android bridge ships inside the package as AppsFlyerUnityBridge.aar;
+          # Since 7.1.0 the Android bridge ships inside the package as AppsFlyerUnityBridge.aar;
           # com.appsflyer:unity-wrapper must not come back as a dependency.
           if grep -q "com.appsflyer:unity-wrapper" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml; then
             echo "::error::AppsFlyerDependencies.xml references com.appsflyer:unity-wrapper. The bridge ships in the package as Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar."

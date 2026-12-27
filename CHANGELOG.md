@@ -1,6 +1,20 @@
 # Versions
 
 ## v7.1.0
+* **Change:** RPC schema 1.3.1 (was 1.0.6), the same schema as the Cocos2d-x and Unreal 7.1.0 plugins.
+* **New:** `disableAutomaticDeferredDeepLink()` and `performDeferredDeepLinking()` (deferred deep link hold). Call
+  `disableAutomaticDeferredDeepLink()` before `init()`; call `performDeferredDeepLinking()` when the app is ready (for
+  example after consent). Apps that call neither keep the automatic behavior.
+* **New:** `MediationNetwork.GoogleAdManager` and `MediationNetwork.CloudX`.
+* **Fix:** `logAdRevenue` sends the iOS wire names for `MediationNetwork.Custom` (`custom`) and
+  `MediationNetwork.DirectMonetization` (`directmonetization`) on iOS. It used to send the Android names on both platforms.
+  A null `AFAdRevenueData` is no longer sent (it was rejected by native); an unknown network falls back to custom.
+* **Change (Android):** Purchase Connector 2.4.0 with **Google Play Billing Library 9**. Apps that use Purchase Connector
+  need Unity IAP 5.4+ (Billing 9.0.0). Unity IAP 5.0-5.3 (Billing 8) are not supported.
+* **Change (Android):** AppsFlyer Android artifacts come from `https://art.af-sdk.io/android/maven/` (no longer Maven
+  Central). `AppsFlyerDependencies.xml` declares the repository for EDM4U.
+* **Change (iOS):** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are Swift Package Manager only (not on
+  CocoaPods).
 * **Fix (DELIVERY-139830):** The iOS post-build step no longer lowers `IPHONEOS_DEPLOYMENT_TARGET`. It parsed the
   target with the machine's culture, so on comma-decimal locales (e.g. pl-PL) "15.0" failed to parse and was replaced
   with 13.0, which Xcode 27.3+ rejects. The target is now parsed culture-independently (also accepts "12.4.1"), checked
@@ -14,10 +28,16 @@
   `com.appsflyer:unity-wrapper` is still declared in the generated Gradle project or a `unity-wrapper*.aar` is present.
 * Keep `com.appsflyer:purchase-connector` in `AppsFlyerDependencies.xml`. The bridge AAR does not bundle it;
   without it at runtime, Purchase Connector calls log an `[AppsFlyer]` warning and do nothing.
-* `com.appsflyer:af-android-sdk` is now pinned in `AppsFlyerDependencies.xml` (7.0.4). It used to be raised
-  through the unity-wrapper's BOM; without the pin, `af-android-plugin-bridge` 7.0.13 would pull in `af-android-sdk` 7.0.1.
+* `com.appsflyer:af-android-sdk` is now pinned in `AppsFlyerDependencies.xml` (7.1.0, same as the bridge). It used to be
+  raised through the unity-wrapper's BOM.
 * Release pipeline: the Maven publish/validate jobs are replaced by RC-BRIDGE-SOURCE (unit tests + AAR build). The AAR
   passes to the package job as a workflow artifact.
+
+* Update af-android-plugin-bridge version - 7.1.0
+* Update AppsFlyerRPC version - 7.1.0
+* Update iOS Purchase Connector version - 7.1.0
+* Update Android Purchase Connector version - 2.4.0
+* Strict Mode iOS: the strict package moves from CocoaPods-only to Swift Package Manager (`AppsFlyerFramework-Strict` / `AppsFlyerLib-Strict` and `AppsFlyerRPCStrict`), because the 7.1.0 iOS SDKs are SPM-only. The iOS Purchase Connector is not included in the strict package for 7.1.0 (no strict build exists).
 
 ## v7.0.42
 * **Fix (DELIVERY-137580):** Android Purchase Connector is enabled again. `com.appsflyer:purchase-connector:2.3.0`

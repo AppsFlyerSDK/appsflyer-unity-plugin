@@ -24,6 +24,8 @@ The list of available methods for this plugin is described below.
   - [setOneLinkCustomDomain](#setonelinkcustomdomain)
   - [setCurrencyCode](#setcurrencycode)
   - [setDeepLinkTimeout](#setdeeplinktimeout)
+  - [disableAutomaticDeferredDeepLink](#disableautomaticdeferreddeeplink)
+  - [performDeferredDeepLinking](#performdeferreddeeplinking)
   - [enableTCFDataCollection](#enabletcfdatacollection)
   - [setConsentData](#setconsentdata)
   - [recordLocation](#recordlocation)
@@ -460,6 +462,41 @@ If you want to use it, set it before the DDL setting.
 
 ```c#
 AppsFlyer.setDeepLinkTimeout(2000);
+```
+
+---
+
+### disableAutomaticDeferredDeepLink
+**`Awaitable disableAutomaticDeferredDeepLink()`**
+
+Since 7.1.0. Turns off the automatic deferred deep link (DDL) request, so the app can send it later with `performDeferredDeepLinking` (for example after its consent screen).
+
+- Call it **before `init()`** and before registering the deep link listener.
+- Call it on every launch until the DDL request is sent. The setting is kept in memory only.
+- Direct deep links are delivered as usual. Apps that never call it keep the automatic behavior.
+
+*Example:*
+
+```c#
+await AppsFlyer.disableAutomaticDeferredDeepLink();
+await AppsFlyer.init("devKey", "appID", this);
+await AppsFlyer.registerDeepLinkListener(OnDeepLink);
+```
+
+---
+
+### performDeferredDeepLinking
+**`Awaitable performDeferredDeepLinking()`**
+
+Since 7.1.0. Sends the deferred deep link request after `disableAutomaticDeferredDeepLink`. The result arrives through the deep link listener.
+
+Native sends the request at most once, and only when all of these are true: `disableAutomaticDeferredDeepLink` was called before `init()`, this is the first launch of the install, a deep link listener is registered, and no direct deep link was processed. Otherwise the call does nothing and the native SDK logs the reason.
+
+*Example:*
+
+```c#
+// After the user answers the consent screen:
+await AppsFlyer.performDeferredDeepLinking();
 ```
 
 ---

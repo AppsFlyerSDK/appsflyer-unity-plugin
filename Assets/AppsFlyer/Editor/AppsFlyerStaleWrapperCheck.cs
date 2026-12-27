@@ -7,7 +7,7 @@ using UnityEditor.Build;
 
 namespace AppsFlyerSDK
 {
-    // From 7.0.43 the Unity bridge (com.appsflyer.unity.*) ships inside the package as
+    // From 7.1.0 the Unity bridge (com.appsflyer.unity.*) ships inside the package as
     // Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar. An old com.appsflyer:unity-wrapper AAR contains the same
     // classes, so Gradle would fail later with a long "Duplicate class com.appsflyer.unity..." error.
     // This check fails the build early and says what to remove.
