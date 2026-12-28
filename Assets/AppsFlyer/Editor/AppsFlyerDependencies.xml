@@ -27,8 +27,10 @@
   <!-- iOS dependencies via Swift Package Manager (EDM4U 1.2.187+). Each remoteSwiftPackage's
        swiftPackage carries replacesPod so that when SPM is enabled (Assets > External Dependency
        Manager > iOS Resolver > Settings > "Use Swift Package Manager for iOS Cocoapod
-       dependencies") EDM4U resolves the package and skips the matching iosPod below; with SPM
-       disabled it falls back to the iosPods entries unchanged, so the Podfile path still works. -->
+       dependencies") EDM4U resolves the package and skips the matching iosPod below. SPM must
+       stay enabled: the 7.1.0 iOS SDKs are not published to CocoaPods trunk, so with SPM
+       disabled EDM4U falls back to the iosPods entries and pod install fails. The iosPods stay
+       at 7.1.0 so the Podfile path works again once the 7.1.0 pods are pushed to trunk. -->
   <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git" version="7.1.0">
     <swiftPackage name="AppsFlyerLib-Dynamic" replacesPod="AppsFlyerFramework"/>
   </remoteSwiftPackage>
