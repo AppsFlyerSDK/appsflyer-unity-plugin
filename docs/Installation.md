@@ -39,7 +39,7 @@ In order to add the plugin to your project, you can either add the *unitypackage
 
 **Note:** If you do not wish to include [The External Dependency Manager for Unity](https://github.com/googlesamples/unity-jar-resolver), refer to the steps of this [installation](#installation-without-unity-jar-resolver).
 
-**Note:** From 7.1.0 the Strict Mode package resolves its iOS dependencies via **Swift Package Manager**, like the regular plugin, because the 7.1.0 iOS SDKs are not published to CocoaPods. Enable "Use Swift Package Manager for iOS Cocoapod dependencies" (Assets > External Dependency Manager > iOS Resolver > Settings). The package uses `AppsFlyerFramework-Strict` (`AppsFlyerLib-Strict`) and `AppsFlyerRPCStrict`. The iOS Purchase Connector is not included in the 7.1.0 Strict Mode package: no strict build of it exists yet.
+**Note:** From 7.1.0 the Strict Mode package resolves its iOS dependencies via **Swift Package Manager**, like the regular plugin, because the 7.1.0 iOS SDKs are not published to CocoaPods. Enable "Use Swift Package Manager for iOS Cocoapod dependencies" (Assets > External Dependency Manager > iOS Resolver > Settings). The package uses `AppsFlyerFramework-Strict` (`AppsFlyerLib-Strict`), `AppsFlyerRPCStrict` and `PurchaseConnector-Strict`.
 
 ## Using Unity Package Manager
 

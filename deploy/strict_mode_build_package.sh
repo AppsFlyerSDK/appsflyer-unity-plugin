@@ -119,18 +119,19 @@ sed -i.bak 's|<iosPod name="AppsFlyerFramework" |<iosPod name="AppsFlyerFramewor
 # AppsFlyerRPC -> the AppsFlyerRPCStrict product of the same package.
 sed -i.bak 's|<swiftPackage name="AppsFlyerRPC" replacesPod="AppsFlyerRPC"/>|<swiftPackage name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"/>|' "$DEPS_XML"
 sed -i.bak 's|<iosPod name="AppsFlyerRPC" |<iosPod name="AppsFlyerRPC/Strict" |' "$DEPS_XML"
-# PurchaseConnector: no strict-safe build exists for 7.1.0. PurchaseConnector-Dynamic loads
-# @rpath/AppsFlyerLib.framework, which the static strict SDK doesn't produce (launch crash),
-# and the PurchaseConnector SPM product pulls in the regular AppsFlyerFramework-Static. So the
-# strict package ships without it; AppsFlyeriOSWrapper's __has_include guards compile it out.
-sed -i.bak '/<remoteSwiftPackage url="https:\/\/github.com\/AppsFlyerSDK\/PurchaseConnector-Dynamic.git"/,/<\/remoteSwiftPackage>/d' "$DEPS_XML"
-sed -i.bak '/<iosPod name="PurchaseConnector" /d' "$DEPS_XML"
+# PurchaseConnector -> PurchaseConnector-Strict: the static PC binary (same file as the CocoaPods
+# PurchaseConnector/Strict subspec) on top of AppsFlyerFramework-Strict. PurchaseConnector-Dynamic
+# can't be used: it loads @rpath/AppsFlyerLib.framework, which the static strict SDK doesn't produce.
+sed -i.bak 's|url="https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git"|url="https://github.com/AppsFlyerSDK/PurchaseConnector-Strict.git"|' "$DEPS_XML"
+sed -i.bak 's|<swiftPackage name="PurchaseConnector-Dynamic" replacesPod="PurchaseConnector"/>|<swiftPackage name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"/>|' "$DEPS_XML"
+sed -i.bak 's|<iosPod name="PurchaseConnector" |<iosPod name="PurchaseConnector/Strict" |' "$DEPS_XML"
 rm -f "$DEPS_XML.bak"
 for expected in 'AppsFlyerFramework-Strict.git' 'name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"' \
-    'name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"' 'iosPod name="AppsFlyerFramework/Strict"' 'iosPod name="AppsFlyerRPC/Strict"'; do
+    'name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"' 'iosPod name="AppsFlyerFramework/Strict"' 'iosPod name="AppsFlyerRPC/Strict"' \
+    'PurchaseConnector-Strict.git' 'name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"' 'iosPod name="PurchaseConnector/Strict"'; do
   grep -qF "$expected" "$DEPS_XML" || { echo "Strict swap failed: '$expected' not found in $DEPS_XML" >&2; exit 1; }
 done
-if grep -qE 'PurchaseConnector|AppsFlyerFramework-Dynamic' "$DEPS_XML"; then
+if grep -qE 'PurchaseConnector-Dynamic|AppsFlyerFramework-Dynamic' "$DEPS_XML"; then
   echo "Strict swap failed: a non-strict iOS dependency is still declared in $DEPS_XML" >&2; exit 1
 fi
 

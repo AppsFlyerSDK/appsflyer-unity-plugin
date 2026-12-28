@@ -22,9 +22,9 @@ namespace AppsFlyerSDK
         };
 
         // deploy/strict_mode_build_package.sh sets this to true in the strict-mode package. There,
-        // AppsFlyerLib comes from AppsFlyerFramework-Strict, a static xcframework, and the package
-        // ships without PurchaseConnector, so no dynamic framework is produced and there is
-        // nothing to embed.
+        // AppsFlyerLib (AppsFlyerFramework-Strict) and PurchaseConnector (PurchaseConnector-Strict)
+        // are both static xcframeworks, so no dynamic framework is produced and there is nothing
+        // to embed.
         internal static readonly bool StrictModePackage = false;
 
         // Run after Unity's own post-process steps (order 100)

@@ -148,23 +148,30 @@ jobs:
 
           # Same swap as deploy/strict_mode_build_package.sh (see its comments): 7.1.0 natives are
           # SPM-only, so each iosPod and its replacesPod are renamed to /Strict together, RPC uses
-          # its AppsFlyerRPCStrict product, and PurchaseConnector (no strict-safe 7.1.0 build) is
-          # removed from the strict package.
+          # its AppsFlyerRPCStrict product, and PurchaseConnector uses PurchaseConnector-Strict (static PC
+          # on AppsFlyerFramework-Strict).
           echo "Switching iOS dependencies to their strict-mode variants (SPM)"
           sed -i 's|url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git"|url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Strict.git"|' "$DEPS_XML"
           sed -i 's|<swiftPackage name="AppsFlyerLib-Dynamic" replacesPod="AppsFlyerFramework"/>|<swiftPackage name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"/>|' "$DEPS_XML"
           sed -i 's|<iosPod name="AppsFlyerFramework" |<iosPod name="AppsFlyerFramework/Strict" |' "$DEPS_XML"
           sed -i 's|<swiftPackage name="AppsFlyerRPC" replacesPod="AppsFlyerRPC"/>|<swiftPackage name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"/>|' "$DEPS_XML"
           sed -i 's|<iosPod name="AppsFlyerRPC" |<iosPod name="AppsFlyerRPC/Strict" |' "$DEPS_XML"
-          sed -i '/<remoteSwiftPackage url="https:\/\/github.com\/AppsFlyerSDK\/PurchaseConnector-Dynamic.git"/,/<\/remoteSwiftPackage>/d' "$DEPS_XML"
-          sed -i '/<iosPod name="PurchaseConnector" /d' "$DEPS_XML"
+          sed -i 's|url="https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git"|url="https://github.com/AppsFlyerSDK/PurchaseConnector-Strict.git"|' "$DEPS_XML"
+          sed -i 's|<swiftPackage name="PurchaseConnector-Dynamic" replacesPod="PurchaseConnector"/>|<swiftPackage name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"/>|' "$DEPS_XML"
+          sed -i 's|<iosPod name="PurchaseConnector" |<iosPod name="PurchaseConnector/Strict" |' "$DEPS_XML"
           grep -qF 'name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"' "$DEPS_XML"
           grep -qF 'name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"' "$DEPS_XML"
           grep -qF 'iosPod name="AppsFlyerFramework/Strict"' "$DEPS_XML"
           grep -qF 'iosPod name="AppsFlyerRPC/Strict"' "$DEPS_XML"
-          ! grep -qE 'PurchaseConnector|AppsFlyerFramework-Dynamic' "$DEPS_XML"
+          grep -qF 'name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"' "$DEPS_XML"
+          grep -qF 'iosPod name="PurchaseConnector/Strict"' "$DEPS_XML"
+          # Not `! grep`: bash -e ignores a command whose status is inverted with `!`.
+          if grep -qE 'PurchaseConnector-Dynamic|AppsFlyerFramework-Dynamic' "$DEPS_XML"; then
+            echo "::error::Strict $DEPS_XML still declares a non-strict iOS dependency (PurchaseConnector-Dynamic or AppsFlyerFramework-Dynamic)"
+            exit 1
+          fi
 
-          echo "Turning off dynamic framework embedding (static strict SDK, no PurchaseConnector)"
+          echo "Turning off dynamic framework embedding (static strict SDK and static PurchaseConnector)"
           grep -qF 'StrictModePackage = false;' "$POST_BUILD_CS"
           sed -i 's|StrictModePackage = false;|StrictModePackage = true;|' "$POST_BUILD_CS"
 

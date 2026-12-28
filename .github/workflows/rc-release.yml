@@ -36,9 +36,9 @@ on:
         default: ""
         type: string
       android_billing_version:
-        description: "Android billing library version (com.android.billingclient:billing). Defaults to 8.0.0 — pass 5.2.0 for purchase-connector 2.1.x compatibility."
+        description: "Android billing library version (com.android.billingclient:billing) for the bridge compile and the test app. Defaults to unchanged (9.0.0 since 7.1.0, required by purchase-connector 2.4.0)."
         required: false
-        default: "8.0.0"
+        default: ""
         type: string
       android_sdk_version:
         description: "Native Android AppsFlyer SDK version (af-android-sdk, pulled in transitively by af-android-plugin-bridge). Pass when it differs from the current gradle.properties value — also updates README's \"built for\" block."

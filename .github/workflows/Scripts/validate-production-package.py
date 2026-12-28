@@ -82,7 +82,7 @@ def validate_strict_surfaces(root):
     # rewrite (1507c8c1) removed both APIs entirely, from the public surface and the native
     # wrapper, for regular and strict alike (see Tests_Suite.cs's WaitForATT_NoLongerFiresAnyRPCCall).
     # Strict mode's differentiator is the iOS dependency swap in deploy/strict_mode_build_package.sh:
-    # strict SPM products, /Strict pod names, no PurchaseConnector, and no framework embedding.
+    # strict SPM products (incl. PurchaseConnector-Strict), /Strict pod names, and no framework embedding.
     appsflyer_root = root / "Assets" / "AppsFlyer"
     deps = require_file(appsflyer_root, "Editor/AppsFlyerDependencies.xml")
     assert_contains(deps, 'url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Strict.git"')
@@ -90,7 +90,10 @@ def validate_strict_surfaces(root):
     assert_contains(deps, '<swiftPackage name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"/>')
     assert_contains(deps, 'name="AppsFlyerFramework/Strict"')
     assert_contains(deps, 'name="AppsFlyerRPC/Strict"')
-    for forbidden in ("PurchaseConnector", "AppsFlyerFramework-Dynamic"):
+    assert_contains(deps, 'url="https://github.com/AppsFlyerSDK/PurchaseConnector-Strict.git"')
+    assert_contains(deps, '<swiftPackage name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"/>')
+    assert_contains(deps, 'name="PurchaseConnector/Strict"')
+    for forbidden in ("PurchaseConnector-Dynamic", "AppsFlyerFramework-Dynamic"):
         if forbidden in read_text(deps):
             raise AssertionError(f"strict AppsFlyerDependencies.xml still declares {forbidden}")
     post_build = require_file(appsflyer_root, "Editor/AppsFlyerPostBuildProcessor.cs")
