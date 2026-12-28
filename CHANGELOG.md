@@ -15,8 +15,9 @@
   the plugin always declares it, so apps below 23 fail the manifest merge even if they don't use Purchase Connector.
 * **Change (Android):** AppsFlyer Android artifacts come from `https://art.af-sdk.io/android/maven/` (no longer Maven
   Central). `AppsFlyerDependencies.xml` declares the repository for EDM4U.
-* **Change (iOS):** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are Swift Package Manager only (not on
-  CocoaPods).
+* **Change (iOS):** CocoaPods is no longer supported. AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are
+  Swift Package Manager only. Keep EDM4U's "Use Swift Package Manager" setting on (EDM4U 1.2.187+); with it off,
+  `pod install` fails. Projects that can't use SPM stay on 7.0.42.
 * **Fix (DELIVERY-139830):** The iOS post-build step no longer lowers `IPHONEOS_DEPLOYMENT_TARGET`. It parsed the
   target with the machine's culture, so on comma-decimal locales (e.g. pl-PL) "15.0" failed to parse and was replaced
   with 13.0, which Xcode 27.3+ rejects. The target is now parsed culture-independently (also accepts "12.4.1"), checked

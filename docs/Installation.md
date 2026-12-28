@@ -19,6 +19,11 @@ hnameden: false
   (`AppsFlyerRPC`, introduced with the RPC bridge). If you're bundling EDM4U yourself rather than
   via the `.unitypackage`, update to at least 1.2.187 from the
   [unity-jar-resolver releases](https://github.com/googlesamples/unity-jar-resolver/releases).
+- **iOS: Swift Package Manager (SPM) on.** From 7.1.0 the iOS SDKs are SPM-only and CocoaPods is not
+  supported. Turn on **Assets > External Dependency Manager > iOS Resolver > Settings > "Use Swift
+  Package Manager for iOS Cocoapod dependencies"**. With it off, `pod install` fails (see
+  [Troubleshooting](/docs/Troubleshooting.md#ios-pod-install-fails-on-710)). If your project can't
+  use SPM, stay on 7.0.42.
 
 ## Adding the SDK to your project
 

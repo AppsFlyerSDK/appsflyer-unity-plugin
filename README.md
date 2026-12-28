@@ -28,7 +28,7 @@ To do so, please follow [this article](https://support.appsflyer.com/hc/en-us/ar
 - **Android minSdk 23.** Purchase Connector 2.4.0 sets `minSdkVersion` 23, and the plugin always declares it, so the Android manifest merge fails for any app with Minimum API Level below 23, even if the app never calls `AppsFlyerPurchaseConnector`. Set Player Settings > Android > Minimum API Level to 23 or higher. (af-android-sdk and af-android-plugin-bridge 7.1.0 still need 21.)
 - **Deferred deep link hold.** New `AppsFlyer.disableAutomaticDeferredDeepLink()` (call before `init()`) and `AppsFlyer.performDeferredDeepLinking()` let the app send the deferred deep link request later, for example after its consent screen.
 - **New mediation networks:** `MediationNetwork.GoogleAdManager` and `MediationNetwork.CloudX` for `logAdRevenue`.
-- **iOS 7.1.0 natives are Swift Package Manager only.** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are not published to CocoaPods. Keep EDM4U's iOS Resolver setting "Use Swift Package Manager" on.
+- **iOS: Swift Package Manager only, CocoaPods is not supported.** AppsFlyerFramework, AppsFlyerRPC and PurchaseConnector 7.1.0 are published only as Swift packages. Keep **Assets > External Dependency Manager > iOS Resolver > Settings > "Use Swift Package Manager for iOS Cocoapod dependencies"** on, with EDM4U 1.2.187 or newer. With it off, `pod install` fails. If your project can't use SPM, stay on 7.0.42. See [Troubleshooting](/docs/Troubleshooting.md#ios-pod-install-fails-on-710).
 
 ## 📌 Android bridge ships in the package (7.1.0+)
 
