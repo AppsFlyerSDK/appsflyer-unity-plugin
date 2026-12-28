@@ -337,12 +337,18 @@ public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerP
         // Round trip through the Java interface, the way the native bridge calls it during a purchase:
         // Java calls getAdditionalParameters(...) on the registered proxy, which must reach this script.
         // A renamed interface method or a broken proxy fails here (no purchase is needed).
+        // The call goes through java.lang.reflect.Method.invoke, so Java calls the proxy as
+        // PurchaseRevenueBridge does. Calling the proxy straight from C# (registered.Call<string>)
+        // aborts the app under CheckJNI, which emulators turn on: "the return type of
+        // CallObjectMethodA does not match ... getAdditionalParameters". Production never does that.
         try
         {
             using (var bridgeClass = new AndroidJavaClass("com.appsflyer.unity.PurchaseRevenueBridge"))
             using (var registered = bridgeClass.GetStatic<AndroidJavaObject>("unityBridge"))
+            using (var bridgeInterface = new AndroidJavaClass("com.appsflyer.unity.PurchaseRevenueBridge$UnityPurchaseRevenueBridge"))
             {
-                string json = registered.Call<string>("getAdditionalParameters", "{\"products\":[]}", "");
+                string json = InvokeFromJava(bridgeInterface, registered, "getAdditionalParameters",
+                    "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", "{\"products\":[]}", "");
                 AFQALogger.Log(json != null && json.Contains("af_qa_source")
                     ? "[AF_QA][PurchaseConnector] bridge round-trip ok: " + json
                     : "[AF_QA][PurchaseConnector] bridge round-trip failed: unexpected result " + json);
@@ -358,6 +364,56 @@ public class QATestScript : MonoBehaviour, IAppsFlyerConversionData, IAppsFlyerP
         AFQALogger.Log("[AF_QA][PurchaseConnector] init+build+startObservingTransactions done");
 #endif
     }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+    // Calls an interface method on target through java.lang.reflect.Method.invoke, so the call into
+    // target comes from Java, not from a JNI call in C#. Both arguments and the result are strings.
+    // Throws if the method is missing or the call throws.
+    static string InvokeFromJava(AndroidJavaClass declaringInterface, AndroidJavaObject target,
+        string methodName, string signature, string arg0, string arg1)
+    {
+        IntPtr ifaceClass = declaringInterface.GetRawClass();
+        IntPtr methodId = AndroidJNI.GetMethodID(ifaceClass, methodName, signature);
+        ThrowIfJavaException("GetMethodID " + methodName);
+        IntPtr method = AndroidJNI.ToReflectedMethod(ifaceClass, methodId, false);
+        IntPtr methodClass = AndroidJNI.GetObjectClass(method);
+        IntPtr invoke = AndroidJNI.GetMethodID(methodClass, "invoke",
+            "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
+        ThrowIfJavaException("GetMethodID invoke");
+        IntPtr objectClass = AndroidJNI.FindClass("java/lang/Object");
+        IntPtr args = AndroidJNI.NewObjectArray(2, objectClass, IntPtr.Zero);
+        IntPtr s0 = AndroidJNI.NewStringUTF(arg0);
+        IntPtr s1 = AndroidJNI.NewStringUTF(arg1);
+        AndroidJNI.SetObjectArrayElement(args, 0, s0);
+        AndroidJNI.SetObjectArrayElement(args, 1, s1);
+        var jargs = new jvalue[2];
+        jargs[0].l = target.GetRawObject();
+        jargs[1].l = args;
+        IntPtr result = AndroidJNI.CallObjectMethod(method, invoke, jargs);
+        try
+        {
+            ThrowIfJavaException("Method.invoke " + methodName);
+            return result == IntPtr.Zero ? null : AndroidJNI.GetStringUTFChars(result);
+        }
+        finally
+        {
+            foreach (IntPtr localRef in new[] { result, s1, s0, args, objectClass, methodClass, method })
+                if (localRef != IntPtr.Zero) AndroidJNI.DeleteLocalRef(localRef);
+        }
+    }
+
+    static void ThrowIfJavaException(string step)
+    {
+        IntPtr exception = AndroidJNI.ExceptionOccurred();
+        if (exception == IntPtr.Zero) return;
+        AndroidJNI.ExceptionClear();
+        string message;
+        using (var javaException = new AndroidJavaObject(exception))
+            message = javaException.Call<string>("toString");
+        AndroidJNI.DeleteLocalRef(exception);
+        throw new Exception(step + ": " + message);
+    }
+#endif
 
     public void didReceivePurchaseRevenueValidationInfo(string validationInfo)
     {
