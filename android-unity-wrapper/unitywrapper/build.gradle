@@ -51,8 +51,10 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     implementation platform("com.appsflyer:af-android-sdk-bom:$ANDROID_SDK_VERSION")
     implementation "com.appsflyer:af-android-sdk"
-    // af-android-sdk-bom 7.1.0 maps the bridge to 7.1.0, so it comes from the BOM like af-android-sdk.
-    implementation "com.appsflyer:af-android-plugin-bridge"
+    // Pinned on purpose, even though af-android-sdk-bom 7.1.0 maps the bridge to the same version:
+    // rc-release.yml's "Verify version bump" step and scripts/bump-version.sh read and write this
+    // literal version. Keep it equal to the bridge version in AppsFlyerDependencies.xml.
+    implementation "com.appsflyer:af-android-plugin-bridge:7.1.0"
     compileOnly 'androidx.appcompat:appcompat:1.1.0'
     compileOnly "com.appsflyer:purchase-connector:$ANDROID_PC_VERSION"
     compileOnly 'com.android.billingclient:billing:9.0.0'

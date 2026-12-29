@@ -160,8 +160,22 @@ jobs:
           IOS_PC_VERSION: ${{ inputs.ios_pc_version }}
         run: |
           grep -q "af-android-plugin-bridge:$ANDROID_PLUGIN_BRIDGE_VERSION" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
+          # iOS is SPM-only from 7.1.0, so check the remoteSwiftPackage versions EDM4U resolves,
+          # plus the matching iosPod versions (replacesPod names them).
+          grep -q "appsflyer-apple-rpc.git\" version=\"$IOS_RPC_VERSION\"" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
           grep -q "AppsFlyerRPC\" version=\"$IOS_RPC_VERSION\"" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
-          [[ -n "$IOS_PC_VERSION" ]] && grep -q "PurchaseConnector\" version=\"$IOS_PC_VERSION\"" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
+          if [[ -n "$IOS_PC_VERSION" ]]; then
+            grep -q "PurchaseConnector-Dynamic.git\" version=\"$IOS_PC_VERSION\"" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
+            grep -q "PurchaseConnector\" version=\"$IOS_PC_VERSION\"" Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml
+          fi
+          # PurchaseConnector-Strict pins AppsFlyerFramework-Strict to exactly its own version, and the
+          # strict package reuses these versions, so the iOS SDK and iOS PC SPM versions must match.
+          IOS_SDK_SPM=$(grep -Eo 'AppsFlyerFramework-Dynamic\.git" version="[^"]+"' Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml | cut -d'"' -f3)
+          IOS_PC_SPM=$(grep -Eo 'PurchaseConnector-Dynamic\.git" version="[^"]+"' Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml | cut -d'"' -f3)
+          if [[ -z "$IOS_SDK_SPM" || "$IOS_SDK_SPM" != "$IOS_PC_SPM" ]]; then
+            echo "::error::iOS SDK SPM version (${IOS_SDK_SPM:-not found}) and iOS Purchase Connector SPM version (${IOS_PC_SPM:-not found}) must match: PurchaseConnector-Strict requires AppsFlyerFramework-Strict at exactly its own version."
+            exit 1
+          fi
           grep -q "kAppsFlyerPluginVersion = \"$PLUGIN_VERSION\"" Assets/AppsFlyer/AppsFlyer.cs
 
           # The bridge AAR (android-unity-wrapper) compiles against these versions. They must match
