@@ -42,6 +42,7 @@
 * Update Android Purchase Connector version - 2.4.0
 * Strict Mode iOS: the strict package moves from CocoaPods-only to Swift Package Manager (`AppsFlyerFramework-Strict` / `AppsFlyerLib-Strict`, `AppsFlyerRPCStrict` and `PurchaseConnector-Strict`), because the 7.1.0 iOS SDKs are SPM-only. The iOS Purchase Connector stays available in strict mode.
 
+* Unity plugin version - 7.1.0-rc1
 ## v7.0.42
 * **Fix (DELIVERY-137580):** Android Purchase Connector is enabled again. `com.appsflyer:purchase-connector:2.3.0`
   had been commented out in `AppsFlyerDependencies.xml` because of a manifest-package collision with
