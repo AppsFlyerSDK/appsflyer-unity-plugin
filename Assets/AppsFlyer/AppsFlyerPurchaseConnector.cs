@@ -298,8 +298,8 @@ private static extern void RegisterUnityPurchaseRevenueParamsCallbackSK2(Func<st
             Debug.LogWarning("[AppsFlyer] Purchase Connector is unavailable on Android. Possible causes: " +
                 "(1) com.appsflyer:purchase-connector is missing from the build - make sure External " +
                 "Dependency Manager resolved Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml; " +
-                "(2) Google Play Billing Library 8 is missing or older - Purchase Connector requires the " +
-                "app to provide com.android.billingclient:billing 8.x (e.g. Unity IAP 5.x); " +
+                "(2) Google Play Billing Library 9 is missing or older - Purchase Connector requires the " +
+                "app to provide com.android.billingclient:billing 9.x (e.g. Unity IAP 5.4+); " +
                 "(3) custom R8/ProGuard rules removed com.appsflyer.unity.* classes. " +
                 "Purchase Connector calls will be no-ops. " + e);
         }

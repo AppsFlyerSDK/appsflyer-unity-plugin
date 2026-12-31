@@ -32,7 +32,9 @@ def main():
     # waitForATTUserAuthorizationWithTimeoutInterval calls in the strict build), but the RPC
     # bridge rewrite removed both APIs entirely, from repo, regular, and strict alike, so the
     # file is identical across all three now and falls through to the normal equality check below.
-    files_for_strict_mode_only = ["AppsFlyerDependencies.xml"]
+    # AppsFlyerPostBuildProcessor.cs: strict_mode_build_package.sh sets StrictModePackage = true
+    # (no dynamic frameworks to embed; the strict SDK and Purchase Connector are static).
+    files_for_strict_mode_only = ["AppsFlyerDependencies.xml", "AppsFlyerPostBuildProcessor.cs"]
     
     
     #checksum of files
@@ -56,6 +58,11 @@ def main():
                             print("❌ the dependecy is not strict in ",file_in_strict_package )
                             sys.exit(5)
                         print("file in strict mode ", file, " has the correct depdendency ✅")
+                    if file == "AppsFlyerPostBuildProcessor.cs":
+                        if not isStrictModePostBuild(file_in_strict_package):
+                            print("❌ StrictModePackage is not true in ", file_in_strict_package)
+                            sys.exit(5)
+                        print("file in strict mode ", file, " has StrictModePackage = true ✅")
                         
         
                 else:
@@ -83,5 +90,10 @@ def isSrictModeDependency(file):
     textfile.close()
     match = re.findall("AppsFlyerFramework/Strict", filetext)
     return len(match)>0
+
+#check that the strict package's post-build processor skips dynamic framework embedding
+def isStrictModePostBuild(file):
+    with open(file, 'r') as textfile:
+        return "StrictModePackage = true;" in textfile.read()
 if __name__ == "__main__":
     main()

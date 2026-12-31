@@ -2,7 +2,7 @@
 """Copy one asset out of a .unitypackage.
 
 Usage: extract-package-asset.py <package.unitypackage> <asset path> <output file>
-Example: extract-package-asset.py appsflyer-unity-plugin-7.0.43.unitypackage \
+Example: extract-package-asset.py appsflyer-unity-plugin-7.1.0.unitypackage \
            Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar Plugins/Android/AppsFlyerUnityBridge.aar
 
 The UPM branches are split from git (git subtree split -P Assets/AppsFlyer), and the bridge AAR is

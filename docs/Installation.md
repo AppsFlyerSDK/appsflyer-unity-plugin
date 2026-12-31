@@ -19,6 +19,11 @@ hnameden: false
   (`AppsFlyerRPC`, introduced with the RPC bridge). If you're bundling EDM4U yourself rather than
   via the `.unitypackage`, update to at least 1.2.187 from the
   [unity-jar-resolver releases](https://github.com/googlesamples/unity-jar-resolver/releases).
+- **iOS: Swift Package Manager (SPM) on.** From 7.1.0 the iOS SDKs are SPM-only and CocoaPods is not
+  supported. Turn on **Assets > External Dependency Manager > iOS Resolver > Settings > "Use Swift
+  Package Manager for iOS Cocoapod dependencies"**. With it off, `pod install` fails (see
+  [Troubleshooting](/docs/Troubleshooting.md#ios-pod-install-fails-on-710)). If your project can't
+  use SPM, stay on 7.0.42.
 
 ## Adding the SDK to your project
 
@@ -39,7 +44,7 @@ In order to add the plugin to your project, you can either add the *unitypackage
 
 **Note:** If you do not wish to include [The External Dependency Manager for Unity](https://github.com/googlesamples/unity-jar-resolver), refer to the steps of this [installation](#installation-without-unity-jar-resolver).
 
-**Note:** Unlike the regular plugin, the Strict Mode package resolves its iOS dependencies via **CocoaPods only** — it does not declare any Swift Package Manager package. Make sure "Use Swift Package Manager for iOS Cocoapod dependencies" is left disabled (Assets > External Dependency Manager > iOS Resolver > Settings) when integrating the Strict Mode package, so EDM4U generates a Podfile instead.
+**Note:** From 7.1.0 the Strict Mode package resolves its iOS dependencies via **Swift Package Manager**, like the regular plugin, because the 7.1.0 iOS SDKs are not published to CocoaPods. Enable "Use Swift Package Manager for iOS Cocoapod dependencies" (Assets > External Dependency Manager > iOS Resolver > Settings). The package uses `AppsFlyerFramework-Strict` (`AppsFlyerLib-Strict`), `AppsFlyerRPCStrict` and `PurchaseConnector-Strict`.
 
 ## Using Unity Package Manager
 
@@ -56,6 +61,8 @@ Add this line for the latest version of the regular mode
 ```
  "appsflyer-unity-plugin": "https://github.com/AppsFlyerSDK/appsflyer-unity-plugin.git#Strict-upm"
 ```
+**Note (Android):** From 7.1.0 the plugin needs Android Minimum API Level **23** or higher (Player Settings > Android > Minimum API Level), because Purchase Connector 2.4.0 sets `minSdkVersion` 23.
+
 5. Download the [External Dependency Manager for Unity](https://github.com/googlesamples/unity-jar-resolver) to be able to resolve our Android / iOS dependencies.
 
 **Note:** To choose an earlier version and not the latest, you can replace the `upm` or `Strict-upm` with the specific version, `v6.10.30` for the regular version of 6.10.30 or `Strict-v6.10.30` for the Strict version of 6.10.30.
@@ -69,14 +76,14 @@ Add this line for the latest version of the regular mode
   <img src="https://user-images.githubusercontent.com/61788924/199495968-7aa911ed-27c4-4e5b-a496-3771d0405fd4.jpeg"  width="350">
 
   2. Download and add the required Android dependencies to the Assets/Plugins/Android folder:
-      1. [AppsFlyer Android SDK](https://repo1.maven.org/maven2/com/appsflyer/af-android-sdk/7.0.4/af-android-sdk-7.0.4.aar)
-      2. [AppsFlyer Android Plugin Bridge](https://repo1.maven.org/maven2/com/appsflyer/af-android-plugin-bridge/7.0.13/af-android-plugin-bridge-7.0.13.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)
-      3. [AppsFlyer Purchase Connector](https://repo1.maven.org/maven2/com/appsflyer/purchase-connector/2.3.0/purchase-connector-2.3.0.aar) - needed only if you use Purchase Connector (without it, Purchase Connector calls log a warning and do nothing)
+      1. [AppsFlyer Android SDK](https://art.af-sdk.io/android/maven/com/appsflyer/af-android-sdk/7.1.0/af-android-sdk-7.1.0.aar)
+      2. [AppsFlyer Android Plugin Bridge](https://art.af-sdk.io/android/maven/com/appsflyer/af-android-plugin-bridge/7.1.0/af-android-plugin-bridge-7.1.0.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)
+      3. [AppsFlyer Purchase Connector](https://art.af-sdk.io/android/maven/com/appsflyer/purchase-connector/2.4.0/purchase-connector-2.4.0.aar) - needed only if you use Purchase Connector (without it, Purchase Connector calls log a warning and do nothing)
       4. [Kotlin standard library](https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.jar) - required by the plugin bridge
       5. [Google Installreferrer library](https://mvnrepository.com/artifact/com.android.installreferrer/installreferrer/2.1)
       6. [Google Play services ads identifier](https://maven.google.com/web/index.html#com.google.android.gms:play-services-ads-identifier:18.3.0) (`com.google.android.gms:play-services-ads-identifier:18.3.0`) - lets the SDK read the Google Advertising ID
       7. The transitive dependencies of these libraries (for example `af-android-sdk-base`). Installing with EDM4U resolves all of them for you, so it is the recommended way.
   3. Download and add the required iOS dependencies to the Assets/Plugins/iOS/AppsFlyer folder:
-      1. [Download](https://github.com/AppsFlyerSDK/AppsFlyerFramework/releases/tag/7.0.4) the iOS SDK as a static library `AppsFlyerLib.xcframework.zip`
+      1. [Download](https://github.com/AppsFlyerSDK/AppsFlyerFramework/releases/tag/7.1.0) the iOS SDK as a static library `AppsFlyerLib.xcframework.zip`
       2. Unzip the file you downloaded
       3. Drag & drop all the files into the `Assets/Plugins/iOS/AppsFlyer` folder

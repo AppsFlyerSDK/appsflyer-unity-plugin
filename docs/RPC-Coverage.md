@@ -93,6 +93,8 @@ The Android `plugin_bridge` (`JsonRpcRequestParser.kt`) handles these methods bu
 | `logSession` | Manual session logging |
 | `onPause` | Lifecycle signal |
 | `performDeepLinking` | Manual deep link re-trigger |
+| `disableAutomaticDeferredDeepLink` | Hold the automatic deferred deep link request (7.1.0) |
+| `performDeferredDeepLinking` | Send the held deferred deep link request (7.1.0) |
 | `sendPushNotificationData` | Forward push payload to SDK |
 | `setDisableNetworkData` | Disable network data collection |
 | `setLogLevel` | SDK log verbosity |

@@ -18,7 +18,9 @@ namespace AppsFlyerSDK
         Unity = 11,
         ToponPte = 12,
         Custom = 13,
-        DirectMonetization = 14
+        DirectMonetization = 14,
+        GoogleAdManager = 15,
+        CloudX = 16
     }
 
     public static class AdRevenueScheme

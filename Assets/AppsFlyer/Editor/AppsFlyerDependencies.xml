@@ -2,10 +2,16 @@
 <dependencies>
 
   <androidPackages>
-    <androidPackage spec="com.appsflyer:af-android-plugin-bridge:7.0.13"></androidPackage>
-    <!-- Pins the native SDK. af-android-plugin-bridge only declares af-android-sdk:7.0.1; the
-         removed unity-wrapper used to raise it through af-android-sdk-bom. -->
-    <androidPackage spec="com.appsflyer:af-android-sdk:7.0.4"></androidPackage>
+    <!-- From 7.1.0 the AppsFlyer Android artifacts (af-android-sdk, af-android-plugin-bridge,
+         purchase-connector) are published to AppsFlyer's own Maven repository, not Maven Central.
+         EDM4U adds this repository to the generated Gradle project. -->
+    <repositories>
+      <repository>https://art.af-sdk.io/android/maven/</repository>
+    </repositories>
+    <androidPackage spec="com.appsflyer:af-android-plugin-bridge:7.1.0"></androidPackage>
+    <!-- Pins the native SDK to the same version as the bridge (af-android-sdk-bom 7.1.0 maps both
+         to 7.1.0), so another dependency cannot resolve a different af-android-sdk. -->
+    <androidPackage spec="com.appsflyer:af-android-sdk:7.1.0"></androidPackage>
     <androidPackage spec="com.android.installreferrer:installreferrer:2.1"></androidPackage>
     <!-- Required for the SDK to read the Google Advertising ID (GAID) - without it,
          AdvertisingIdClient is missing from the app's classpath even when Play Services
@@ -15,28 +21,30 @@
     <!-- purchase-connector and af-android-sdk both use the manifest package "com.appsflyer".
          AGP 8.x only warns about it; AGP 9+ fails the build unless android.uniquePackageNames=false,
          which AppsFlyerGradlePropertiesProcessor adds to the generated gradle.properties. -->
-    <androidPackage spec="com.appsflyer:purchase-connector:2.3.0"></androidPackage>
+    <androidPackage spec="com.appsflyer:purchase-connector:2.4.0"></androidPackage>
   </androidPackages>
 
   <!-- iOS dependencies via Swift Package Manager (EDM4U 1.2.187+). Each remoteSwiftPackage's
        swiftPackage carries replacesPod so that when SPM is enabled (Assets > External Dependency
        Manager > iOS Resolver > Settings > "Use Swift Package Manager for iOS Cocoapod
-       dependencies") EDM4U resolves the package and skips the matching iosPod below; with SPM
-       disabled it falls back to the iosPods entries unchanged, so the Podfile path still works. -->
-  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git" version="7.0.4">
+       dependencies") EDM4U resolves the package and skips the matching iosPod below.
+       CocoaPods is not supported from 7.1.0: the iOS SDKs are SPM-only, so SPM must stay enabled.
+       With SPM disabled EDM4U falls back to the iosPods entries and pod install fails. The
+       iosPods stay only because each swiftPackage's replacesPod must name a matching iosPod. -->
+  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Dynamic.git" version="7.1.0">
     <swiftPackage name="AppsFlyerLib-Dynamic" replacesPod="AppsFlyerFramework"/>
   </remoteSwiftPackage>
-  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/appsflyer-apple-rpc.git" version="7.0.41">
+  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/appsflyer-apple-rpc.git" version="7.1.0">
     <swiftPackage name="AppsFlyerRPC" replacesPod="AppsFlyerRPC"/>
   </remoteSwiftPackage>
-  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git" version="7.0.4">
+  <remoteSwiftPackage url="https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git" version="7.1.0">
     <swiftPackage name="PurchaseConnector-Dynamic" replacesPod="PurchaseConnector"/>
   </remoteSwiftPackage>
 
   <iosPods>
-    <iosPod name="AppsFlyerFramework" version="7.0.4" minTargetSdk="13.0"></iosPod>
-    <iosPod name="AppsFlyerRPC" version="7.0.41" minTargetSdk="13.0"></iosPod>
-    <iosPod name="PurchaseConnector" version="7.0.4" minTargetSdk="13.0"></iosPod>
+    <iosPod name="AppsFlyerFramework" version="7.1.0" minTargetSdk="13.0"></iosPod>
+    <iosPod name="AppsFlyerRPC" version="7.1.0" minTargetSdk="13.0"></iosPod>
+    <iosPod name="PurchaseConnector" version="7.1.0" minTargetSdk="13.0"></iosPod>
   </iosPods>
 
 </dependencies>

@@ -56,19 +56,20 @@ export IOS_SDK_VERSION
 export IOS_MAJOR_VERSION
 export IOS_MINOR_VERSION
 
+# AppsFlyer Android artifacts are published to art.af-sdk.io from 7.1.0 (not Maven Central).
 perl -0pi -e '
   my $version = $ENV{"ANDROID_SDK_VERSION"};
-  s#https://repo1\.maven\.org/maven2/com/appsflyer/af-android-sdk/[0-9.]+/af-android-sdk-[0-9.]+\.aar#https://repo1.maven.org/maven2/com/appsflyer/af-android-sdk/$version/af-android-sdk-$version.aar#g;
+  s#https://(?:repo1\.maven\.org/maven2|art\.af-sdk\.io/android/maven)/com/appsflyer/af-android-sdk/[0-9.]+/af-android-sdk-[0-9.]+\.aar#https://art.af-sdk.io/android/maven/com/appsflyer/af-android-sdk/$version/af-android-sdk-$version.aar#g;
 ' "$INSTALLATION_MD"
 
 perl -0pi -e '
   my $version = $ENV{"ANDROID_PLUGIN_BRIDGE_VERSION"};
-  s#^      2\. \[AppsFlyer Android Plugin Bridge\]\([^\n]+\).*$#      2. [AppsFlyer Android Plugin Bridge](https://repo1.maven.org/maven2/com/appsflyer/af-android-plugin-bridge/$version/af-android-plugin-bridge-$version.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)#mg;
+  s#^      2\. \[AppsFlyer Android Plugin Bridge\]\([^\n]+\).*$#      2. [AppsFlyer Android Plugin Bridge](https://art.af-sdk.io/android/maven/com/appsflyer/af-android-plugin-bridge/$version/af-android-plugin-bridge-$version.aar) (the Unity bridge itself ships in the package as AppsFlyerUnityBridge.aar)#mg;
 ' "$INSTALLATION_MD"
 
 perl -0pi -e '
   my $version = $ENV{"ANDROID_PC_VERSION"};
-  s#https://repo1\.maven\.org/maven2/com/appsflyer/purchase-connector/[0-9.]+/purchase-connector-[0-9.]+\.aar#https://repo1.maven.org/maven2/com/appsflyer/purchase-connector/$version/purchase-connector-$version.aar#g;
+  s#https://(?:repo1\.maven\.org/maven2|art\.af-sdk\.io/android/maven)/com/appsflyer/purchase-connector/[0-9.]+/purchase-connector-[0-9.]+\.aar#https://art.af-sdk.io/android/maven/com/appsflyer/purchase-connector/$version/purchase-connector-$version.aar#g;
 ' "$INSTALLATION_MD"
 
 perl -0pi -e '

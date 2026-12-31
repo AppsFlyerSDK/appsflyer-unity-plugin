@@ -80,11 +80,15 @@ DEPS_XML="Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml"
 echo "[3/11] $DEPS_XML — af-android-plugin-bridge"
 sed -i.bak "s|spec=\"com.appsflyer:af-android-plugin-bridge:[^\"]*\"|spec=\"com.appsflyer:af-android-plugin-bridge:$ANDROID_PLUGIN_BRIDGE_VERSION\"|" "$DEPS_XML"
 
-echo "[5/11] $DEPS_XML — AppsFlyerRPC"
+# iOS is SPM-only from 7.1.0: the remoteSwiftPackage version is what EDM4U resolves. The iosPod
+# version is kept in step because each swiftPackage's replacesPod names that pod.
+echo "[5/11] $DEPS_XML — AppsFlyerRPC (SPM appsflyer-apple-rpc + pod)"
+sed -i.bak "s|url=\"https://github.com/AppsFlyerSDK/appsflyer-apple-rpc.git\" version=\"[^\"]*\"|url=\"https://github.com/AppsFlyerSDK/appsflyer-apple-rpc.git\" version=\"$IOS_RPC_VERSION\"|" "$DEPS_XML"
 sed -i.bak "s|name=\"AppsFlyerRPC\" version=\"[^\"]*\"|name=\"AppsFlyerRPC\" version=\"$IOS_RPC_VERSION\"|" "$DEPS_XML"
 
 if [[ -n "$IOS_PC_VERSION" ]]; then
-  echo "[6/11] $DEPS_XML — PurchaseConnector (iOS) → $IOS_PC_VERSION"
+  echo "[6/11] $DEPS_XML — PurchaseConnector (iOS, SPM PurchaseConnector-Dynamic + pod) → $IOS_PC_VERSION"
+  sed -i.bak "s|url=\"https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git\" version=\"[^\"]*\"|url=\"https://github.com/AppsFlyerSDK/PurchaseConnector-Dynamic.git\" version=\"$IOS_PC_VERSION\"|" "$DEPS_XML"
   sed -i.bak "s|name=\"PurchaseConnector\" version=\"[^\"]*\"|name=\"PurchaseConnector\" version=\"$IOS_PC_VERSION\"|" "$DEPS_XML"
 fi
 
