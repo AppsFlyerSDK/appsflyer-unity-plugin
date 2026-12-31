@@ -57,5 +57,5 @@ Return:
 
 - Keep Android and iOS behavior aligned unless a platform difference is intentional.
 - Do not silently break the public C# API.
-- Both billing library variants must remain buildable after the change.
+- The bridge AAR (`scripts/build-android-bridge.sh`) must still build and pass its unit tests after the change.
 - Do not stop at C#-only changes if native bridge work is required.

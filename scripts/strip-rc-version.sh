@@ -55,8 +55,6 @@ FILES=(
   "Assets/AppsFlyer/AppsFlyer.cs"
   "Assets/AppsFlyer/Editor/AppsFlyerDependencies.xml"
   "Assets/AppsFlyer/Plugins/iOS/AppsFlyeriOSWrapper.mm"
-  "android-unity-wrapper/unitywrapper/src/main/java/com/appsflyer/unity/AppsFlyerAndroidWrapper.java"
-  "android-unity-wrapper/gradle.properties"
   "deploy/build_unity_package.sh"
   "deploy/strict_mode_build_package.sh"
   "CHANGELOG.md"

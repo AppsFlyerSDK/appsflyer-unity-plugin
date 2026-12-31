@@ -20,7 +20,9 @@ Your job: guarantee a truly clean rebuild (no stale Unity Library, no stale Grad
 
 2. **Delete Unity build caches**: `rm -rf test-app/Library test-app/Temp test-app/Build test-app/Logs`. Not all four may exist (e.g. `Temp` is often absent between runs) — that's normal, don't treat a missing dir as an error.
 
-3. **Wipe the global Gradle cache**: `rm -rf ~/.gradle/caches`. This forces every AppsFlyer dependency (`af-android-plugin-bridge`, `af-android-sdk`, `af-android-sdk-base`, `unity-wrapper`) to be freshly re-resolved from the remote repo on the next build.
+3. **Wipe the global Gradle cache**: `rm -rf ~/.gradle/caches`. This forces every AppsFlyer dependency (`af-android-plugin-bridge`, `af-android-sdk`, `af-android-sdk-base`, `purchase-connector`) to be freshly re-resolved from the remote repo on the next build.
+
+3b. **Rebuild the Android bridge AAR from source**: `scripts/build-android-bridge.sh` (from the repo root; pass `UNITY_PATH=<editor>/Unity.app/Contents/MacOS/Unity` to use Unity's JDK). The test-app uses the plugin from `Assets/AppsFlyer`, and the bridge (`com.appsflyer.unity.*`) is only there as the git-ignored `Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar`. Skipping this step reuses a possibly stale AAR, or builds an APK with no bridge at all. Confirm the script prints `Installed .../AppsFlyerUnityBridge.aar`.
 
 4. **Rebuild via Unity batchmode**:
    ```
@@ -38,8 +40,10 @@ Your job: guarantee a truly clean rebuild (no stale Unity Library, no stale Grad
      ```
      strings classes*.dex | grep -q 'Lcom/appsflyer/AppsFlyerLib;'
      strings classes*.dex | grep -q 'Lcom/appsflyer/pluginbridge/handler/AppsFlyerRpcHandler;'
+     strings classes*.dex | grep -q 'Lcom/appsflyer/unity/AppsFlyerRPCBridge;'
+     strings classes*.dex | grep -q 'Lcom/appsflyer/unity/AppsFlyerAndroidWrapper;'
      ```
-     Missing either is a real build defect (usually a dropped Maven dependency in `mainTemplate.gradle`) — report it, don't silently continue.
+     Missing any of them is a real build defect (a dropped Maven dependency in `mainTemplate.gradle`, or a missing `AppsFlyerUnityBridge.aar` for the `com.appsflyer.unity` classes) — report it, don't silently continue.
    - Confirm which dependency versions were actually resolved: `find ~/.gradle/caches/modules-2/files-2.1/com.appsflyer -maxdepth 2 -type d`. Report the resolved versions so a version mismatch is visible immediately.
 
 6. **Install fresh and run the test**:

@@ -6,6 +6,31 @@ order: 10
 hidden: false
 ---
 
+# iOS: pod install fails on 7.1.0
+
+**Symptom:** the iOS build stops at `pod install` with:
+
+```
+[!] CocoaPods could not find compatible versions for pod "AppsFlyerFramework":
+  ...
+None of your spec sources contain a spec satisfying the dependency: `AppsFlyerFramework (= 7.1.0)`.
+```
+
+The same error can name `AppsFlyerRPC` or `PurchaseConnector`.
+
+**Cause:** from 7.1.0 the iOS SDKs are published only as Swift packages. CocoaPods is not supported. EDM4U uses
+CocoaPods when its Swift Package Manager setting is off, or when EDM4U is older than 1.2.187.
+
+**Fix:**
+1. Update EDM4U to 1.2.187 or newer.
+2. Turn on **Assets > External Dependency Manager > iOS Resolver > Settings > "Use Swift Package Manager for iOS
+   Cocoapod dependencies"**.
+3. Build again.
+
+If your project can't use Swift Package Manager, stay on plugin 7.0.42.
+
+---
+
 # iOS Swizzling 
 
 * AppsFlyer Unity Plugin uses the [iOS life cycle](https://developer.apple.com/documentation/uikit/app_and_environment/managing_your_app_s_life_cycle) events for the SDK to work. 

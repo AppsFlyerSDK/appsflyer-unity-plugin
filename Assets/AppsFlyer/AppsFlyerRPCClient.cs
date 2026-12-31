@@ -41,7 +41,7 @@ namespace AppsFlyerSDK
         // Must match "schemaVersion" in Assets/AppsFlyer/appsflyer-plugins-rpc-schema.json. Native
         // RPC handlers don't validate this yet, so it's currently inert on the wire, but declaring
         // it now future-proofs the envelope for when native adds schema-version validation.
-        private const string SchemaVersion = "1.0.6";
+        private const string SchemaVersion = "1.3.1";
 
         private long _requestCounter = 0;
 

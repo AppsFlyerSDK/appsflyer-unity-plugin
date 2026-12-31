@@ -17,7 +17,7 @@ namespace AppsFlyerSDK
 #pragma warning disable CS1998
     public class AppsFlyer : MonoBehaviour
     {
-        public static readonly string kAppsFlyerPluginVersion = "7.0.42";
+        public static readonly string kAppsFlyerPluginVersion = "7.1.0-rc1";
         public static string CallBackObjectName = null;
         private static EventHandler onSessionReady;
         private static Action<string> onConversionDataSuccessCallback;
@@ -221,6 +221,8 @@ namespace AppsFlyerSDK
 #endif
         }
 
+        // Wire names per schema 1.3.1, where logAdRevenue.mediationNetwork is an enum. Only Custom and
+        // DirectMonetization differ between platforms (see MediationNetworkWireName).
         private static readonly Dictionary<MediationNetwork, string> MediationNetworkWireNames = new Dictionary<MediationNetwork, string>
         {
             { MediationNetwork.GoogleAdMob, "google_admob" },
@@ -235,24 +237,45 @@ namespace AppsFlyerSDK
             { MediationNetwork.ChartBoost, "chartboost" },
             { MediationNetwork.Unity, "unity" },
             { MediationNetwork.ToponPte, "topon_pte" },
-            { MediationNetwork.Custom, "custom_mediation" },
-            { MediationNetwork.DirectMonetization, "direct_monetization_network" }
+            { MediationNetwork.GoogleAdManager, "googleAdManager" },
+            { MediationNetwork.CloudX, "cloudX" }
         };
+
+        // Returns null for a value outside the enum.
+        internal static string MediationNetworkWireName(MediationNetwork network)
+        {
+            switch (network)
+            {
+#if UNITY_IOS || UNITY_STANDALONE_OSX
+                case MediationNetwork.Custom: return "custom";
+                case MediationNetwork.DirectMonetization: return "directmonetization";
+#else
+                case MediationNetwork.Custom: return "custom_mediation";
+                case MediationNetwork.DirectMonetization: return "direct_monetization_network";
+#endif
+            }
+            return MediationNetworkWireNames.TryGetValue(network, out var wireName) ? wireName : null;
+        }
 
         public static async Awaitable logAdRevenue(AFAdRevenueData adRevenueData, Dictionary<string, string> additionalParameters)
         {
-            string mediationNetworkWireName = "none";
-            if (adRevenueData != null && MediationNetworkWireNames.TryGetValue(adRevenueData.mediationNetwork, out var wireName))
+            if (adRevenueData == null)
             {
-                mediationNetworkWireName = wireName;
+                AFLog("logAdRevenue", "adRevenueData is null; event not sent.");
+                return;
             }
+
+            // An unknown enum value has no wire name; fall back to the platform's custom value so the
+            // call stays valid under the schema instead of being rejected by native.
+            string mediationNetworkWireName = MediationNetworkWireName(adRevenueData.mediationNetwork)
+                ?? MediationNetworkWireName(MediationNetwork.Custom);
 
             await FireAsync("logAdRevenue", new Dictionary<string, object>
             {
-                { "monetizationNetwork", adRevenueData?.monetizationNetwork },
+                { "monetizationNetwork", adRevenueData.monetizationNetwork },
                 { "mediationNetwork", mediationNetworkWireName },
-                { "currencyIso4217Code", adRevenueData?.currencyIso4217Code },
-                { "revenue", adRevenueData?.eventRevenue },
+                { "currencyIso4217Code", adRevenueData.currencyIso4217Code },
+                { "revenue", adRevenueData.eventRevenue },
                 { "additionalParameters", additionalParameters }
             });
         }
@@ -316,6 +339,29 @@ namespace AppsFlyerSDK
 #elif UNITY_IOS || UNITY_STANDALONE_OSX
             await FireAsync("performDeepLinking", new Dictionary<string, object> { { "url", url } });
 #endif
+        }
+
+        /// <summary>
+        /// Turns off the automatic deferred deep link (DDL) request, so the app can send it later with
+        /// <see cref="performDeferredDeepLinking"/> (for example after its consent screen). Call it
+        /// before <see cref="init"/> and before registering the deep link listener, on every launch until
+        /// the DDL request is sent: the setting is kept in memory only. Direct deep links are not affected.
+        /// Apps that never call it keep the default automatic behavior.
+        /// </summary>
+        public static async Awaitable disableAutomaticDeferredDeepLink()
+        {
+            await FireAsync("disableAutomaticDeferredDeepLink");
+        }
+
+        /// <summary>
+        /// Sends the deferred deep link request after <see cref="disableAutomaticDeferredDeepLink"/>.
+        /// Native sends it at most once, and only on the first launch of the install, with a deep link
+        /// listener registered and no direct deep link processed yet. Otherwise the call does nothing
+        /// and native logs the reason. The result arrives through the deep link listener.
+        /// </summary>
+        public static async Awaitable performDeferredDeepLinking()
+        {
+            await FireAsync("performDeferredDeepLinking");
         }
 
         // ── Identity & configuration ──────────────────────────────────────────────

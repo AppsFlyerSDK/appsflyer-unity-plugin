@@ -21,6 +21,12 @@ namespace AppsFlyerSDK
             "PurchaseConnector.framework",
         };
 
+        // deploy/strict_mode_build_package.sh sets this to true in the strict-mode package. There,
+        // AppsFlyerLib (AppsFlyerFramework-Strict) and PurchaseConnector (PurchaseConnector-Strict)
+        // are both static xcframeworks, so no dynamic framework is produced and there is nothing
+        // to embed.
+        internal static readonly bool StrictModePackage = false;
+
         // Run after Unity's own post-process steps (order 100)
         [PostProcessBuild(101)]
         public static void OnPostProcessBuild(BuildTarget buildTarget, string buildPath)
@@ -44,25 +50,45 @@ namespace AppsFlyerSDK
             proj.WriteToFile(projPath);
         }
 
-        // AppsFlyerRPC requires iOS 13.0+. Bump the deployment target if it is lower.
+        // AppsFlyerRPC requires iOS 13.0+. Raise the deployment target of each build config
+        // that is below it; never lower a higher target (DELIVERY-139830).
         private static void EnsureMinimumDeploymentTarget(string buildPath)
         {
+            const string property = "IPHONEOS_DEPLOYMENT_TARGET";
             string projPath = PBXProject.GetPBXProjectPath(buildPath);
             PBXProject proj = new PBXProject();
             proj.ReadFromFile(projPath);
 
             string mainTarget = proj.GetUnityMainTargetGuid();
-            const float required = 13.0f;
+            bool changed = false;
+            var unreadable = new System.Collections.Generic.List<string>();
 
-            string current = proj.GetBuildPropertyForAnyConfig(mainTarget, "IPHONEOS_DEPLOYMENT_TARGET") ?? "";
-            float currentVer = 0f;
-            float.TryParse(current, out currentVer);
-
-            if (currentVer < required)
+            foreach (string configName in proj.BuildConfigNames())
             {
-                proj.SetBuildProperty(mainTarget, "IPHONEOS_DEPLOYMENT_TARGET", "13.0");
-                proj.WriteToFile(projPath);
+                string configGuid = proj.BuildConfigByName(mainTarget, configName);
+                if (configGuid == null) continue;
+
+                string current = proj.GetBuildPropertyForConfig(configGuid, property);
+                switch (AppsFlyerDeploymentTarget.Check(current))
+                {
+                    case AppsFlyerDeploymentTarget.Decision.Raise:
+                        proj.SetBuildPropertyForConfig(configGuid, property, AppsFlyerDeploymentTarget.MinimumVersion);
+                        changed = true;
+                        break;
+                    case AppsFlyerDeploymentTarget.Decision.Unknown:
+                        unreadable.Add(configName + " = '" + current + "'");
+                        break;
+                }
             }
+
+            if (unreadable.Count > 0)
+            {
+                UnityEngine.Debug.LogWarning("[AppsFlyer] Could not read " + property + " in build configs: " +
+                    string.Join(", ", unreadable.ToArray()) + ". Left unchanged. AppsFlyer requires iOS " +
+                    AppsFlyerDeploymentTarget.MinimumVersion + " or later.");
+            }
+
+            if (changed) proj.WriteToFile(projPath);
         }
 
         // Embeds the dynamic frameworks EDM4U's remoteSwiftPackage support links but never
@@ -76,6 +102,8 @@ namespace AppsFlyerSDK
         // builds stay idempotent without scanning the raw project text.
         private static void EmbedDynamicFrameworkDependencies(string buildPath)
         {
+            if (StrictModePackage) return;
+
             string projPath = PBXProject.GetPBXProjectPath(buildPath);
             PBXProject proj = new PBXProject();
             proj.ReadFromFile(projPath);

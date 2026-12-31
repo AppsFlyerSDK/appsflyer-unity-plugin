@@ -154,6 +154,20 @@ jobs:
             echo "::error::PurchaseClient class missing from built APK (com.appsflyer:purchase-connector dropped from AppsFlyerDependencies.xml or not resolved by EDM4U)"
             exit 1
           fi
+          # DELIVERY-137011: the Unity bridge ships inside the package as AppsFlyerUnityBridge.aar
+          # (no com.appsflyer:unity-wrapper Maven artifact), so these must be in the APK.
+          for cls in \
+            'Lcom/appsflyer/unity/AppsFlyerRPCBridge;' \
+            'Lcom/appsflyer/unity/AppsFlyerAndroidWrapper;' \
+            'Lcom/appsflyer/unity/PurchaseRevenueBridge$UnityPurchaseRevenueBridge;'; do
+            echo "--- $cls present in dex? ---"
+            if strings "$WORKDIR"/classes*.dex | grep -qF "$cls"; then
+              echo "FOUND"
+            else
+              echo "::error::$cls missing from built APK (AppsFlyerUnityBridge.aar missing from the package)"
+              exit 1
+            fi
+          done
           echo "--- distinct com.appsflyer.* package roots baked into dex ---"
           strings "$WORKDIR"/classes*.dex | grep -oE '^Lcom/appsflyer/[a-zA-Z_]+' | sort -u
 

@@ -106,12 +106,21 @@ extern "C" {
         }
     }
 #else
-    const void _startObservingTransactions() {}
+    // PurchaseConnector isn't linked (for example its SPM package was removed from the project):
+    // every call is a no-op. Log once so the missing revenue has a visible cause.
+    static void AFWarnPurchaseConnectorMissing() {
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{
+            NSLog(@"[AppsFlyer] Purchase Connector is not linked in this build. "
+                  @"Purchase Connector calls do nothing and no purchase revenue is sent.");
+        });
+    }
+    const void _startObservingTransactions() { AFWarnPurchaseConnectorMissing(); }
     const void _stopObservingTransactions() {}
     const void _setIsSandbox(bool isSandBox) {}
     const void _setPurchaseRevenueDelegate() {}
     const void _setAutoLogPurchaseRevenue(int option) {}
-    const void _initPurchaseConnector(const char* objectName) {}
+    const void _initPurchaseConnector(const char* objectName) { AFWarnPurchaseConnectorMissing(); }
     const void _setPurchaseRevenueDataSource(const char* objectName) {}
     const void _setStoreKitVersion(int storeKitVersion) {}
     const void _logConsumableTransaction(const char* transactionId) {}

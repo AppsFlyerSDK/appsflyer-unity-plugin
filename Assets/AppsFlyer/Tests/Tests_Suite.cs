@@ -474,9 +474,20 @@ namespace AppsFlyerSDK.Tests
                 { MediationNetwork.ChartBoost, "chartboost" },
                 { MediationNetwork.Unity, "unity" },
                 { MediationNetwork.ToponPte, "topon_pte" },
+                { MediationNetwork.GoogleAdManager, "googleAdManager" },
+                { MediationNetwork.CloudX, "cloudX" },
+#if UNITY_IOS || UNITY_STANDALONE_OSX
+                // Schema 1.3.1: iOS uses its own names for these two.
+                { MediationNetwork.Custom, "custom" },
+                { MediationNetwork.DirectMonetization, "directmonetization" }
+#else
                 { MediationNetwork.Custom, "custom_mediation" },
                 { MediationNetwork.DirectMonetization, "direct_monetization_network" }
+#endif
             };
+
+            Assert.AreEqual(Enum.GetValues(typeof(MediationNetwork)).Length, expected.Count,
+                "Every MediationNetwork value needs an expected wire name");
 
             foreach (var pair in expected)
             {
@@ -486,6 +497,40 @@ namespace AppsFlyerSDK.Tests
                 mockRpc.Received(1).ExecuteFire("logAdRevenue",
                     Arg.Is<Dictionary<string, object>>(d => (string)d["mediationNetwork"] == pair.Value));
             }
+        }
+
+        [Test]
+        [Timeout(10000)]
+        public async Task LogAdRevenue_NullData_SendsNothing()
+        {
+            await AppsFlyer.logAdRevenue(null, null);
+            mockRpc.DidNotReceive().ExecuteFire("logAdRevenue", Arg.Any<Dictionary<string, object>>());
+        }
+
+        [Test]
+        [Timeout(10000)]
+        public async Task LogAdRevenue_UnknownMediationNetwork_FallsBackToCustom()
+        {
+            await AppsFlyer.logAdRevenue(new AFAdRevenueData("network", (MediationNetwork)999, "USD", 1.0), null);
+            string expectedCustom = AppsFlyer.MediationNetworkWireName(MediationNetwork.Custom);
+            mockRpc.Received(1).ExecuteFire("logAdRevenue",
+                Arg.Is<Dictionary<string, object>>(d => (string)d["mediationNetwork"] == expectedCustom));
+        }
+
+        [Test]
+        [Timeout(10000)]
+        public async Task DisableAutomaticDeferredDeepLink_FiresWithNoParams()
+        {
+            await AppsFlyer.disableAutomaticDeferredDeepLink();
+            mockRpc.Received(1).ExecuteFire("disableAutomaticDeferredDeepLink", null);
+        }
+
+        [Test]
+        [Timeout(10000)]
+        public async Task PerformDeferredDeepLinking_FiresWithNoParams()
+        {
+            await AppsFlyer.performDeferredDeepLinking();
+            mockRpc.Received(1).ExecuteFire("performDeferredDeepLinking", null);
         }
 
         [Test]
@@ -1369,4 +1414,77 @@ namespace AppsFlyerSDK.Tests
             Assert.AreEqual("0.5", args.getDeepLinkValue());
         }
     }
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Checks the C# layer against the committed appsflyer-plugins-rpc-schema.json, so a schema
+    /// bump that changes method names or enums fails here instead of on device.
+    /// </summary>
+    [TestFixture]
+    public class AppsFlyerRPCSchemaFileTests
+    {
+#if UNITY_IOS || UNITY_STANDALONE_OSX
+        private const string Platform = "ios";
+#else
+        private const string Platform = "android";
+#endif
+        private Dictionary<string, object> _schema;
+        private Dictionary<string, Dictionary<string, object>> _methods;
+
+        [OneTimeSetUp]
+        public void LoadSchema()
+        {
+            string path = System.IO.Path.Combine(Application.dataPath, "AppsFlyer", "appsflyer-plugins-rpc-schema.json");
+            _schema = (Dictionary<string, object>)Json.Deserialize(System.IO.File.ReadAllText(path));
+            _methods = new Dictionary<string, Dictionary<string, object>>();
+            foreach (var m in (List<object>)_schema["methods"])
+            {
+                var method = (Dictionary<string, object>)m;
+                _methods[(string)method["name"]] = method;
+            }
+        }
+
+        private Dictionary<string, object> PlatformRpc(string name)
+        {
+            Assert.IsTrue(_methods.ContainsKey(name), name + " is missing from the schema");
+            var rpc = (Dictionary<string, object>)_methods[name]["rpc"];
+            return rpc.TryGetValue(Platform, out var value) ? value as Dictionary<string, object> : null;
+        }
+
+        [Test]
+        public void SchemaVersion_MatchesRpcClientEnvelope()
+        {
+            var field = typeof(AppsFlyerRPCClient).GetField("SchemaVersion",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(field);
+            Assert.AreEqual((string)_schema["schemaVersion"], (string)field.GetRawConstantValue());
+        }
+
+        [Test]
+        public void EveryMediationNetworkWireName_IsInTheSchemaEnum()
+        {
+            var rpc = PlatformRpc("logAdRevenue");
+            var props = (Dictionary<string, object>)((Dictionary<string, object>)rpc["parameters"])["properties"];
+            var allowed = (List<object>)((Dictionary<string, object>)props["mediationNetwork"])["enum"];
+
+            foreach (MediationNetwork network in Enum.GetValues(typeof(MediationNetwork)))
+            {
+                string wireName = AppsFlyer.MediationNetworkWireName(network);
+                Assert.IsNotNull(wireName, network + " has no wire name");
+                CollectionAssert.Contains(allowed, wireName, network + " -> '" + wireName + "' is not allowed on " + Platform);
+            }
+        }
+
+        [TestCase("disableAutomaticDeferredDeepLink")]
+        [TestCase("performDeferredDeepLinking")]
+        public void DeferredDeepLinkMethods_AreInTheSchemaWithNoParameters(string name)
+        {
+            var rpc = PlatformRpc(name);
+            Assert.IsNotNull(rpc, name + " has no " + Platform + " RPC");
+            Assert.AreEqual(name, (string)rpc["method"]);
+            var parameters = (Dictionary<string, object>)rpc["parameters"];
+            Assert.AreEqual(0L, Convert.ToInt64(parameters["maxProperties"]));
+        }
+    }
+#endif
 }

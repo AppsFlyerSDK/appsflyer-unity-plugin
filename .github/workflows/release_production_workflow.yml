@@ -31,6 +31,7 @@ jobs:
     outputs:
       output1: ${{ steps.tag-step.outputs.PLUGIN_VERSION}}
       output2: ${{ steps.tag-step.outputs.RELEASE_BRANCH_NAME}}
+      rc_version: ${{ steps.tag-step.outputs.RC_VERSION }}
     steps:
       - uses: actions/checkout@v4
       - name: Login to GitHub
@@ -80,6 +81,7 @@ jobs:
           echo "PLUGIN_VERSION=$TAG" >> "$GITHUB_OUTPUT"
           echo "RELEASE_BRANCH_NAME=$RELEASE_BRANCH_NAME" >> "$GITHUB_ENV"
           echo "RELEASE_BRANCH_NAME=$RELEASE_BRANCH_NAME" >> "$GITHUB_OUTPUT"
+          echo "RC_VERSION=$BRANCH_RC_VERSION" >> "$GITHUB_OUTPUT"
 
   Build-Production-Packages:
     needs: [Prepare-Release]
@@ -122,6 +124,25 @@ jobs:
             -password "${{ secrets.UNITY_PASSWORD }}" \
             -logFile /tmp/unity-activate.log 2>&1 || true
           grep -E "LICENSE|license|error|Error" /tmp/unity-activate.log || true
+
+      # DELIVERY-137011: ship the exact bridge AAR that the RC built, unit-tested and ran E2E on. Take it
+      # from the RC prerelease package (v<rc-version>) and pass it to deploy/*_package.sh as BRIDGE_AAR,
+      # so production never rebuilds the bridge.
+      - name: Get the RC-tested Android bridge AAR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RC_VERSION: ${{ needs.Prepare-Release.outputs.rc_version }}
+        run: |
+          set -euo pipefail
+          RC_PACKAGE="appsflyer-unity-plugin-$RC_VERSION.unitypackage"
+          gh release download "v$RC_VERSION" --repo "${{ github.repository }}" \
+            --pattern "$RC_PACKAGE" --dir "$RUNNER_TEMP/rc-package"
+          python3 .github/workflows/Scripts/extract-package-asset.py \
+            "$RUNNER_TEMP/rc-package/$RC_PACKAGE" \
+            Assets/AppsFlyer/Plugins/Android/AppsFlyerUnityBridge.aar \
+            "$RUNNER_TEMP/AppsFlyerUnityBridge.aar"
+          echo "BRIDGE_AAR=$RUNNER_TEMP/AppsFlyerUnityBridge.aar" >> "$GITHUB_ENV"
+          shasum -a 256 "$RUNNER_TEMP/AppsFlyerUnityBridge.aar"
 
       - name: Build production Unity packages
         run: |

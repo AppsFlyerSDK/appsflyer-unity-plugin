@@ -3,6 +3,7 @@ import json
 import re
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from unitypackage_extractor.extractor import extractPackage
@@ -54,16 +55,49 @@ def validate_common_surfaces(root, version):
     assert_no_rc_metadata(appsflyer_root, version)
 
 
+BRIDGE_AAR = "Plugins/Android/AppsFlyerUnityBridge.aar"
+BRIDGE_CLASSES = (
+    "com/appsflyer/unity/AppsFlyerRPCBridge.class",
+    "com/appsflyer/unity/AppsFlyerAndroidWrapper.class",
+    "com/appsflyer/unity/PurchaseRevenueBridge$UnityPurchaseRevenueBridge.class",
+)
+
+
+def validate_android_bridge(root):
+    # DELIVERY-137011: the Android bridge ships only as this AAR (no unity-wrapper Maven artifact),
+    # so a package without it builds but every Android call fails with ClassNotFoundException.
+    aar = require_file(root / "Assets" / "AppsFlyer", BRIDGE_AAR)
+    with zipfile.ZipFile(aar) as outer:
+        with outer.open("classes.jar") as classes_file:
+            with zipfile.ZipFile(classes_file) as classes:
+                names = set(classes.namelist())
+    missing = [c for c in BRIDGE_CLASSES if c not in names]
+    if missing:
+        raise AssertionError(f"{BRIDGE_AAR} is missing classes: {missing}")
+
+
 def validate_strict_surfaces(root):
     # disableAdvertisingIdentifier and waitForATTUserAuthorizationWithTimeoutInterval used to be
     # strict mode's differentiator (commented out of AppsFlyeriOSWrapper.mm), but the RPC bridge
     # rewrite (1507c8c1) removed both APIs entirely, from the public surface and the native
     # wrapper, for regular and strict alike (see Tests_Suite.cs's WaitForATT_NoLongerFiresAnyRPCCall).
-    # Strict mode's only remaining differentiator is the CocoaPods /Strict subspec swap.
+    # Strict mode's differentiator is the iOS dependency swap in deploy/strict_mode_build_package.sh:
+    # strict SPM products (incl. PurchaseConnector-Strict), /Strict pod names, and no framework embedding.
     appsflyer_root = root / "Assets" / "AppsFlyer"
     deps = require_file(appsflyer_root, "Editor/AppsFlyerDependencies.xml")
+    assert_contains(deps, 'url="https://github.com/AppsFlyerSDK/AppsFlyerFramework-Strict.git"')
+    assert_contains(deps, '<swiftPackage name="AppsFlyerLib-Strict" replacesPod="AppsFlyerFramework/Strict"/>')
+    assert_contains(deps, '<swiftPackage name="AppsFlyerRPCStrict" replacesPod="AppsFlyerRPC/Strict"/>')
     assert_contains(deps, 'name="AppsFlyerFramework/Strict"')
+    assert_contains(deps, 'name="AppsFlyerRPC/Strict"')
+    assert_contains(deps, 'url="https://github.com/AppsFlyerSDK/PurchaseConnector-Strict.git"')
+    assert_contains(deps, '<swiftPackage name="PurchaseConnector-Strict" replacesPod="PurchaseConnector/Strict"/>')
     assert_contains(deps, 'name="PurchaseConnector/Strict"')
+    for forbidden in ("PurchaseConnector-Dynamic", "AppsFlyerFramework-Dynamic"):
+        if forbidden in read_text(deps):
+            raise AssertionError(f"strict AppsFlyerDependencies.xml still declares {forbidden}")
+    post_build = require_file(appsflyer_root, "Editor/AppsFlyerPostBuildProcessor.cs")
+    assert_contains(post_build, "StrictModePackage = true;")
 
 
 def main():
@@ -84,6 +118,8 @@ def main():
 
         validate_common_surfaces(regular_root, args.version)
         validate_common_surfaces(strict_root, args.version)
+        validate_android_bridge(regular_root)
+        validate_android_bridge(strict_root)
         validate_strict_surfaces(strict_root)
 
     print(f"Production package validation passed for {args.version}.")
